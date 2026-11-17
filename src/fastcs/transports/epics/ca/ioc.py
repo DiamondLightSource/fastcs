@@ -195,7 +195,7 @@ def _create_and_link_read_pv(
     elif isinstance(alias, CommandAlias):
         _warn_command_alias_on_attribute(alias, attribute)
 
-    attribute.add_on_update_callback(async_record_set)
+    attribute.add_readback_callback(async_record_set)
 
 
 def _sync_setpoint(pv: str, attribute: AttrW[DType_T], record: RecordWrapper) -> None:
@@ -206,7 +206,10 @@ def _sync_setpoint(pv: str, attribute: AttrW[DType_T], record: RecordWrapper) ->
 
         record.set(cast_to_epics_type(attribute, value), process=False)
 
-    attribute.add_sync_setpoint_callback(set_setpoint_without_process)
+    # Mirror the attribute's setpoint whenever it changes, however it changed -
+    # a put on this PV, a put on another transport, or the device reporting its
+    # own setpoint. See ADR 0020.
+    attribute.add_setpoint_callback(set_setpoint_without_process)
 
 
 def _create_and_link_write_pv(
@@ -222,7 +225,7 @@ def _create_and_link_write_pv(
         cast_value = _cast_put(record, attribute, pv, value)
         if cast_value is None:
             return
-        await _run_and_set_alarm(record, attribute.put(cast_value))
+        await _run_and_set_alarm(record, attribute.set(cast_value))
 
     record = _make_out_record(pv, attribute, on_update=on_update)
 
@@ -466,7 +469,7 @@ def _make_command_alias_pv(alias: CommandAlias) -> CommandTriggers:
         cast_value = _cast_put(record, enum_attr, alias.pv, value)
         if cast_value is None:
             return
-        await enum_attr.put(cast_value)
+        await enum_attr.set(cast_value)
         # At this point, `triggers` is populated with all shared CommandAlias's
         await _run_and_set_alarm(
             record, asyncio.gather(*(trigger(cast_value.name) for trigger in triggers))
@@ -514,10 +517,10 @@ def _add_read_enum_alias(
             )
 
     record = _make_in_record(alias.pv, enum_attr)
-    initial_name = names.get(attribute.get())
+    initial_name = names.get(attribute.readback)
     if initial_name is not None:
         record.set(cast_to_epics_type(enum_attr, enum[initial_name]))
-    attribute.add_on_update_callback(convert_from_value)
+    attribute.add_readback_callback(convert_from_value)
 
 
 def _add_write_enum_alias(
@@ -538,14 +541,14 @@ def _add_write_enum_alias(
         cast_value = _cast_put(record, enum_attr, alias.pv, value)
         if cast_value is None:
             return
-        await enum_attr.put(cast_value)
+        await enum_attr.set(cast_value)
         converted_value = resolved[cast_value.name]
         logger.info(
             "Converting enum value {enum_value} to fastcs value {converted_value}",
             enum_value=value,
             converted_value=converted_value,
         )
-        await _run_and_set_alarm(record, attribute.put(converted_value))
+        await _run_and_set_alarm(record, attribute.set(converted_value))
 
     record = _make_out_record(alias.pv, enum_attr, on_update=convert_to_value)
     _sync_setpoint(alias.pv, enum_attr, record)
@@ -567,11 +570,11 @@ def _add_write_enum_alias(
                 mapping=alias.mapping,
             )
 
-    if isinstance(attribute, AttrR):
-        initial_name = names.get(attribute.get())
-        if initial_name is not None:
-            record.set(
-                cast_to_epics_type(enum_attr, enum_attr.dtype[initial_name]),
-                process=False,
-            )
-        attribute.add_on_update_callback(update_enum_alias)
+    initial_name = names.get(attribute.setpoint)
+    if initial_name is not None:
+        record.set(
+            cast_to_epics_type(enum_attr, enum_attr.dtype[initial_name]),
+            process=False,
+        )
+    # Mirror the attribute's setpoint, as the plain write PV does. See ADR 0020.
+    attribute.add_setpoint_callback(update_enum_alias)

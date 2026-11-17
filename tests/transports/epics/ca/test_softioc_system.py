@@ -10,6 +10,10 @@ from softioc import alarm
 async def test_ioc(softioc_subprocess: tuple[str, Queue]):
     pv_prefix, _ = softioc_subprocess
 
+    initial_value = await caget(f"{pv_prefix}:Clamped_RBV")
+    assert initial_value  # Clamped initial value is truthy
+    assert await caget(f"{pv_prefix}:Clamped") == initial_value  # Setpoint is synced
+
     # Assert alias
     initial_value_b = await caget(f"{pv_prefix}:B")
     assert await caget(f"{pv_prefix}:AliasB") == initial_value_b
