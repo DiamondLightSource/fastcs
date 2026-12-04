@@ -12,7 +12,6 @@ from p4p import Value
 from p4p.client.asyncio import Context
 from p4p.client.thread import Context as ThreadContext
 from p4p.nt import NTTable
-from pytest_mock import MockerFixture
 
 from fastcs.attributes import AttrR, AttrRW, AttrW
 from fastcs.controllers import Controller, ControllerVector
@@ -20,6 +19,7 @@ from fastcs.datatypes import Array1D, Limits, NumericLimits, Table
 from fastcs.launch import FastCS
 from fastcs.methods import command
 from fastcs.transports.epics.pva.transport import EpicsPVATransport
+from fastcs.transports.epics.util import pv_prefix_from_path
 
 
 @pytest.mark.asyncio
@@ -79,11 +79,8 @@ async def test_ioc(p4p_subprocess: tuple[str, Queue]):
         "j": {"r": f"{pv_prefix}:Child:1:J"},
     }
 
-    initial_value = await ctxt.get(f"{pv_prefix}:Child:1:Clamped_RBV")
-    assert initial_value  # Clamped initial value is truthy
-    assert (
-        await ctxt.get(f"{pv_prefix}:Child:1:Clamped") == initial_value
-    )  # Setpoint is synced
+    assert await ctxt.get(f"{pv_prefix}:Child:1:Clamped_RBV") == 5
+    assert await ctxt.get(f"{pv_prefix}:Child:1:Clamped") == 5  # Setpoint is synced
 
 
 @pytest.mark.asyncio
@@ -728,9 +725,7 @@ def test_block_flag_waits_for_callback_completion():
 
 
 @pytest.mark.asyncio
-async def test_setpoint_seeded_by_initial_poll_reaches_transport(
-    mocker: MockerFixture,
-):
+async def test_setpoint_seeded_by_initial_poll_reaches_transport():
     """The PVs must exist by the end of ``connect()``, not ``serve()``.
 
     An ``AttrRW`` seeds its setpoint from its first readback (ADR 0020), and that
@@ -756,17 +751,6 @@ async def test_setpoint_seeded_by_initial_poll_reaches_transport(
 
     attribute = controller_api.attributes["a"]
     assert isinstance(attribute, AttrRW)
-    published: list[int] = []
-    register_callback = attribute.add_setpoint_callback
-
-    def record_setpoints(callback):
-        async def wrapper(value):
-            published.append(value)
-            await callback(value)
-
-        register_callback(wrapper)
-
-    mocker.patch.object(attribute, "add_setpoint_callback", record_setpoints)
 
     transport = EpicsPVATransport()
     transport.connect(controller_apis=[controller_api], loop=asyncio.get_running_loop())
@@ -776,4 +760,10 @@ async def test_setpoint_seeded_by_initial_poll_reaches_transport(
         await coro()
 
     assert attribute.setpoint == 10
-    assert published == [10]
+
+    serve = asyncio.create_task(transport.serve())
+    try:
+        pv_prefix = pv_prefix_from_path(controller_api.path)
+        assert await Context("pva").get(f"{pv_prefix}:A") == 10
+    finally:
+        serve.cancel()
