@@ -21,6 +21,15 @@ Subsystem = Literal["config", "status"]
 
 API_PREFIX = "/detector/api/1.8.0"
 
+# JSON types a PUT value may take for each ``value_type``. ``bool`` is an ``int``
+# subclass, so it is checked for separately.
+_ACCEPTED_TYPES: dict[ValueType, tuple[type, ...]] = {
+    "float": (float, int),
+    "int": (int,),
+    "string": (str,),
+    "bool": (bool,),
+}
+
 # The sim flips its temperature between these two values so the front end has
 # something visibly changing to poll.
 TEMPERATURES = (20.0, 30.0)
@@ -135,7 +144,15 @@ def create_eiger_sim_app() -> FastAPI:
             raise HTTPException(
                 status_code=403, detail=f"Parameter '{param}' is read-only"
             )
-        parameter.value = body["value"]
+        value = body["value"]
+        if (isinstance(value, bool) and parameter.value_type != "bool") or (
+            not isinstance(value, _ACCEPTED_TYPES[parameter.value_type])
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Parameter '{param}' expects a {parameter.value_type}",
+            )
+        parameter.value = value
         return {"value": parameter.value}
 
     return app
