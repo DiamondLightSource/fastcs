@@ -276,7 +276,8 @@ class AttrR(Attribute[DType_T]):
         self.log_event("Poll attribute", topic=self)
         result = await self._getter()
         await self.update(result)
-        return self._value
+        readback = result.readback if isinstance(result, Update) else result
+        return self.validate(readback)
 
     def add_readback_callback(
         self, callback: AttrReadbackCallback[DType_T], always: bool = False
