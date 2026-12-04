@@ -88,6 +88,10 @@ async def test_idle_derived_from_state(detector: EigerDetector, sim: SimState):
     # ``idle`` is soft and starts at its default, tracking ``state`` once polled.
     assert detector.idle.readback is False
 
+    # The sim starts ``idle``, which is also the enum's default value.
+    await detector.state.poll()
+    assert detector.idle.readback is True
+
     # Poke the read-only ``state`` via the sim backdoor, then poll the attribute.
     sim["status"]["state"].value = "acquire"
     await detector.state.poll()
