@@ -171,7 +171,8 @@ class EigerDetector(Controller):
                 self.add_attribute(param, attr)
 
         # Keep the derived ``idle`` flag in sync with the introspected ``state``.
-        self.state.add_readback_callback(self._update_idle)
+        # ``always`` so a first readback equal to the enum's default still sets it.
+        self.state.add_readback_callback(self._update_idle, always=True)
 
     async def _update_idle(self, state: enum.Enum) -> None:
         await self.idle.update(state.value == "idle")
