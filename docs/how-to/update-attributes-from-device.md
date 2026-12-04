@@ -195,7 +195,8 @@ class ChannelController(Controller):
         self.voltage = AttrR(float, getter=Polled(self._get_voltage, period=0.1))
 
     async def _get_voltage(self) -> float:
-        return self._cache.get(self._index, 0.0)
+        # Keep the current readback until the first scan has filled the cache
+        return self._cache.get(self._index, self.voltage.readback)
 
 
 class MultiChannelController(Controller):
