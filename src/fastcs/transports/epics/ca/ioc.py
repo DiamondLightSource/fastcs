@@ -255,7 +255,7 @@ async def _run_and_set_alarm(record, coro: Awaitable):
 
     On success, clears the alarm (NO_ALARM). On any exception, raises the
     record into MAJOR_ALARM. The exception itself is not re-raised or
-    logged here, since `AttrW.put` already logs it; this function's only
+    logged here, since `AttrW.set` already logs it; this function's only
     job is to reflect the outcome in the record's alarm status.
     """
     try:
