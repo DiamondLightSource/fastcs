@@ -170,3 +170,19 @@ async def test_serve_raises_fatal_error_and_closes_connections():
     assert connection.closed
     assert transport.cancelled
     assert asyncio.all_tasks() == {asyncio.current_task()}
+
+
+@pytest.mark.asyncio
+async def test_serve_stops_when_shell_exits_with_blocking_transport(
+    controller_spec, monkeypatch
+):
+    async def exit_shell(self, context):
+        pass
+
+    monkeypatch.setattr(FastCS, "_interactive_shell", exit_shell)
+    transport = ForeverTransport()
+    fastcs = FastCS([controller_spec], [transport])
+
+    await asyncio.wait_for(fastcs.serve(interactive=True), timeout=1)
+
+    assert transport.cancelled
