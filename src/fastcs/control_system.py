@@ -119,21 +119,26 @@ class FastCS:
 
             await self._runner.start()
 
-            coros: list[Coroutine] = [t.serve() for t in self._transports]
+            # Only the shell decides when to stop; transports and the fatal error
+            # watcher may return early, or never, and must not block shutdown
             if interactive:
-                coros.append(self._interactive_shell(context))
+                main = asyncio.create_task(self._interactive_shell(context))
             else:
+                main = asyncio.create_task(asyncio.Event().wait())
 
-                async def block_forever():
-                    while True:
-                        await asyncio.sleep(1)
-
-                coros.append(block_forever())
-
-            coros.append(self._runner.wait_for_fatal_error())
-            tasks = [asyncio.create_task(coro) for coro in coros]
+            tasks = [
+                main,
+                *(asyncio.create_task(t.serve()) for t in self._transports),
+                asyncio.create_task(self._runner.wait_for_fatal_error()),
+            ]
             try:
-                await asyncio.gather(*tasks)
+                pending = set(tasks)
+                while main in pending:
+                    done, pending = await asyncio.wait(
+                        pending, return_when=asyncio.FIRST_COMPLETED
+                    )
+                    for task in done:
+                        task.result()
             except asyncio.CancelledError:
                 pass
             except FastCSError:
