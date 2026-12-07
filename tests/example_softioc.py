@@ -50,7 +50,7 @@ class ChildController(Controller):
             self.fail_on_next_e = True
             print("D: FINISHED")
 
-    e: AttrRW = AttrRW(Enum(ExampleEnum), initial_value=ExampleEnum.Active)
+    e: AttrRW = AttrRW(ExampleEnum, initial_value=ExampleEnum.Active)
 
 
 def run(id="SOFTIOC_TEST_DEVICE", gui_dir: Path = Path("opis")):

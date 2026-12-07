@@ -185,9 +185,9 @@ async def test_enum_alias_skips_pv_if_too_long(mocker: MockerFixture, alias_type
     make_out_record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")
 
     if alias_type == "read":
-        _add_read_enum_alias(alias, AttrR(Int()), AttrR(Enum(OnOffStates)))
+        _add_read_enum_alias(alias, AttrR(int), AttrR(OnOffStates))
     elif alias_type == "write":
-        _add_write_enum_alias(alias, AttrW(Int()), AttrW(Enum(OnOffStates)))
+        _add_write_enum_alias(alias, AttrW(int), AttrW(OnOffStates))
     else:
         command_alias = CommandAlias(pv=alias.pv, triggers={"One": True})
         _add_command_enum_alias(command_alias, Command(do_nothing), {})
@@ -199,17 +199,17 @@ async def test_enum_alias_skips_pv_if_too_long(mocker: MockerFixture, alias_type
 @pytest.mark.parametrize(
     "datatype,mapping,expected",
     [
-        (Enum(GapEnum), {"Off": 1, "On": 5}, {"Off": GapEnum.LOW, "On": GapEnum.HIGH}),
+        (GapEnum, {"Off": 1, "On": 5}, {"Off": GapEnum.LOW, "On": GapEnum.HIGH}),
         (
-            Enum(PlainEnum),
+            PlainEnum,
             {"Off": "low", "On": "high"},
             {"Off": PlainEnum.LOW, "On": PlainEnum.HIGH},
         ),
-        (Int(), {"Off": 0, "On": 10}, {"Off": 0, "On": 10}),
+        (int, {"Off": 0, "On": 10}, {"Off": 0, "On": 10}),
     ],
 )
 def test_resolve_mapping_converts_to_attribute_datatype(datatype, mapping, expected):
-    resolved = _resolve_mapping(EnumMapping(pv="A", mapping=mapping), datatype)
+    resolved = _resolve_mapping(EnumMapping(pv="A", mapping=mapping), AttrR(datatype))
 
     assert resolved is not None
     assert resolved == expected
@@ -218,27 +218,27 @@ def test_resolve_mapping_converts_to_attribute_datatype(datatype, mapping, expec
 
 @pytest.mark.parametrize("alias_type", ("read", "write"))
 @pytest.mark.parametrize(
-    "datatype,mapping,message",
+    "datatype,meta,mapping,message",
     [
         # 7 has no member in GapEnum
-        (Enum(GapEnum), {"On": 7}, "mapping is invalid"),
+        (GapEnum, {}, {"On": 7}, "mapping is invalid"),
         # many-to-one mapping
-        (Int(), {"a": 1, "b": 1}, "multiple names to the same value"),
-        (Waveform(np.int32, shape=(2,)), {"a": [1, 2]}, "mapping is invalid"),
+        (int, {}, {"a": 1, "b": 1}, "multiple names to the same value"),
+        (Array1D[np.int32], {"shape": (2,)}, {"a": [1, 2]}, "mapping is invalid"),
     ],
 )
 def test_enum_alias_skips_pv_if_mapping_invalid(
-    mocker: MockerFixture, alias_type, datatype, mapping, message, loguru_caplog
+    mocker: MockerFixture, alias_type, datatype, meta, mapping, message, loguru_caplog
 ):
     make_in_record = mocker.patch("fastcs.transports.epics.ca.ioc._make_in_record")
     make_out_record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")
     alias = EnumMapping(pv="A", mapping=mapping)
 
     if alias_type == "read":
-        attribute = AttrR(datatype)
+        attribute = AttrR(datatype, **meta)
         _add_read_enum_alias(alias, attribute, _get_read_enum_attr_from_type(alias))
     else:
-        attribute = AttrRW(datatype)
+        attribute = AttrRW(datatype, **meta)
         _add_write_enum_alias(alias, attribute, _get_write_enum_attr_from_type(alias))
 
     make_in_record.assert_not_called()
@@ -252,7 +252,7 @@ async def test_write_enum_alias_warns_on_unmapped_value(
 ):
     record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")()
     alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
-    attribute = AttrRW(Int())
+    attribute = AttrRW(int)
 
     _add_write_enum_alias(alias, attribute, _get_write_enum_attr_from_type(alias))
     await attribute.update(3)
@@ -269,7 +269,7 @@ async def test_read_enum_alias_warns_on_unmapped_value(
 ):
     record = mocker.patch("fastcs.transports.epics.ca.ioc._make_in_record")()
     alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
-    attribute = AttrR(Int(), initial_value=1)
+    attribute = AttrR(int, initial_value=1)
 
     _add_read_enum_alias(alias, attribute, _get_read_enum_attr_from_type(alias))
     record.set.reset_mock()
@@ -282,7 +282,7 @@ async def test_read_enum_alias_warns_on_unmapped_value(
 def test_read_enum_alias_skips_unmapped_initial_value(mocker: MockerFixture):
     record = mocker.patch("fastcs.transports.epics.ca.ioc._make_in_record")()
     alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
-    attribute = AttrR(Int(), initial_value=3)
+    attribute = AttrR(int, initial_value=3)
 
     _add_read_enum_alias(alias, attribute, _get_read_enum_attr_from_type(alias))
 
@@ -292,7 +292,7 @@ def test_read_enum_alias_skips_unmapped_initial_value(mocker: MockerFixture):
 def test_write_enum_alias_skips_unmapped_initial_value(mocker: MockerFixture):
     record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")()
     alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
-    attribute = AttrRW(Int(), initial_value=3)
+    attribute = AttrRW(int, initial_value=3)
 
     _add_write_enum_alias(alias, attribute, _get_write_enum_attr_from_type(alias))
 
@@ -302,8 +302,8 @@ def test_write_enum_alias_skips_unmapped_initial_value(mocker: MockerFixture):
 @pytest.mark.parametrize(
     "create_pv,make_record,attribute",
     [
-        (_create_and_link_read_pv, "_make_in_record", AttrR(Int())),
-        (_create_and_link_write_pv, "_make_out_record", AttrW(Int())),
+        (_create_and_link_read_pv, "_make_in_record", AttrR(int)),
+        (_create_and_link_write_pv, "_make_out_record", AttrW(int)),
     ],
 )
 def test_command_alias_on_attribute_warns(
@@ -520,7 +520,7 @@ async def test_write_pv_invalid_enum_index_put_sets_alarm(
 ):
     make_out_record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")
     set_alarm = mocker.patch("fastcs.transports.epics.ca.ioc._set_alarm")
-    attribute = AttrW(Enum(GapEnum))
+    attribute = AttrW(GapEnum)
     attribute.put = mocker.AsyncMock()
 
     _create_and_link_write_pv("PREFIX", "PV", None, attribute)
@@ -539,7 +539,7 @@ async def test_write_enum_alias_invalid_index_put_sets_alarm(
     make_out_record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")
     set_alarm = mocker.patch("fastcs.transports.epics.ca.ioc._set_alarm")
     alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
-    attribute = AttrW(Enum(GapEnum))
+    attribute = AttrW(GapEnum)
     attribute.put = mocker.AsyncMock()
 
     _add_write_enum_alias(alias, attribute, _get_write_enum_attr_from_type(alias))
