@@ -2,7 +2,7 @@ import asyncio
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Mapping
 from enum import IntEnum
-from typing import Any, TypeVar, cast
+from typing import Any, TypeVar
 
 import numpy as np
 from softioc import alarm, builder, softioc
@@ -376,7 +376,7 @@ async def _run_and_set_alarm(record: RecordWrapper, coro: Awaitable):
 
 def _get_enum_from_alias(
     alias: EnumMapping | CommandAlias,
-):
+) -> type[IntEnum]:
     labels = alias.mapping if isinstance(alias, EnumMapping) else alias.triggers
     # Labels become the PV states by position, so clients can put/get label or index
     members = {name: i for i, name in enumerate(labels)}
@@ -385,15 +385,14 @@ def _get_enum_from_alias(
 
 def _get_read_enum_attr_from_type(alias: EnumMapping) -> AttrR[IntEnum]:
     enum = _get_enum_from_alias(alias)
-    # An IntEnum matches the `type[int]` overload first, so pin the type
-    return cast(AttrR[IntEnum], AttrR(enum))
+    return AttrR(enum)
 
 
 def _get_write_enum_attr_from_type(
     alias: EnumMapping | CommandAlias,
 ) -> AttrW[IntEnum]:
     enum = _get_enum_from_alias(alias)
-    return cast(AttrW[IntEnum], AttrW(enum))
+    return AttrW(enum)
 
 
 def _resolve_mapping(

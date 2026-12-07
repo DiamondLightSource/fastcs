@@ -42,6 +42,18 @@ class AttrR(Attribute[DType_T, AttributeIORefT]):
     # units=...)`` resolves to the ``int`` overload rather than failing here -
     # the constructor's runtime check is what rejects it. A call whose metadata
     # is valid always picks its own datatype's overload.
+    #
+    # ``Enum`` comes first because ``IntEnum`` subclasses ``int``, so it would
+    # otherwise resolve to the ``int`` overload.
+    @overload
+    def __init__(
+        self: AttrR[Enum_T, IORef_T],
+        datatype: type[Enum_T],
+        io_ref: IORef_T | None = None,
+        initial_value: Enum_T | None = None,
+        **meta: Unpack[EnumMeta],
+    ) -> None: ...
+
     @overload
     def __init__(
         self: AttrR[bool, IORef_T],
@@ -76,15 +88,6 @@ class AttrR(Attribute[DType_T, AttributeIORefT]):
         io_ref: IORef_T | None = None,
         initial_value: str | None = None,
         **meta: Unpack[StrMeta],
-    ) -> None: ...
-
-    @overload
-    def __init__(
-        self: AttrR[Enum_T, IORef_T],
-        datatype: type[Enum_T],
-        io_ref: IORef_T | None = None,
-        initial_value: Enum_T | None = None,
-        **meta: Unpack[EnumMeta],
     ) -> None: ...
 
     @overload
