@@ -4,13 +4,14 @@ from collections.abc import Awaitable, Callable, Mapping
 from enum import IntEnum
 from typing import Any, TypeVar
 
+import numpy as np
 from softioc import alarm, builder, softioc
 from softioc.asyncio_dispatcher import AsyncioDispatcher
 from softioc.pythonSoftIoc import RecordWrapper
 
-from fastcs.attributes import AttrR, AttrRW, AttrW
+from fastcs.attributes import Attribute, AttrR, AttrRW, AttrW
 from fastcs.controllers import ControllerAPI
-from fastcs.datatypes import DataType, DType_T, Enum, Waveform
+from fastcs.datatypes import DEFAULT_ARRAY_SHAPE, DType_T, is_table
 from fastcs.logging import logger
 from fastcs.methods import Command
 from fastcs.tracer import Tracer
@@ -108,12 +109,19 @@ def _create_and_link_attribute_pvs(
         pv_prefix = pv_prefix_from_path(controller_api.path)
 
         for attr_name, attribute in controller_api.attributes.items():
+            if is_table(attribute.meta):
+                logger.warning(
+                    "Table attributes are not supported in EPICS CA transport",
+                    attribute=attribute,
+                )
+                continue
+
             if (
-                isinstance(attribute.datatype, Waveform)
-                and len(attribute.datatype.shape) != 1
+                issubclass(attribute.dtype, np.ndarray)
+                and len(attribute.meta.get("shape", DEFAULT_ARRAY_SHAPE)) != 1
             ):
                 logger.warning(
-                    "Only 1D Waveform attributes are supported in EPICS CA transport",
+                    "Only 1D array attributes are supported in EPICS CA transport",
                     attribute=attribute,
                 )
                 continue
@@ -172,7 +180,7 @@ def _create_and_link_read_pv(
             "PV set from attribute", topic=attribute, pv=pv, value=repr(value)
         )
 
-        record.set(cast_to_epics_type(attribute.datatype, value))
+        record.set(cast_to_epics_type(attribute, value))
 
     record = _make_in_record(pv, attribute)
 
@@ -196,7 +204,7 @@ def _sync_setpoint(pv: str, attribute: AttrW[DType_T], record: RecordWrapper) ->
             "PV setpoint set from attribute", topic=attribute, pv=pv, value=repr(value)
         )
 
-        record.set(cast_to_epics_type(attribute.datatype, value), process=False)
+        record.set(cast_to_epics_type(attribute, value), process=False)
 
     attribute.add_sync_setpoint_callback(set_setpoint_without_process)
 
@@ -211,7 +219,7 @@ def _create_and_link_write_pv(
 
     async def on_update(value):
         logger.info("PV put: {pv} = {value}", pv=pv, value=repr(value))
-        cast_value = _cast_put(record, attribute.datatype, pv, value)
+        cast_value = _cast_put(record, attribute, pv, value)
         if cast_value is None:
             return
         await _run_and_set_alarm(record, attribute.put(cast_value))
@@ -325,17 +333,17 @@ def _add_alias(record: RecordWrapper, alias: str | None):
 
 
 def _cast_put(
-    record: RecordWrapper, datatype: DataType[DType_T], pv: str, value
+    record: RecordWrapper, attribute: Attribute[DType_T], pv: str, value
 ) -> DType_T | None:
     """Cast an EPICS put value, or log and raise a MAJOR_ALARM if it is invalid."""
     try:
-        return cast_from_epics_type(datatype, value)
+        return cast_from_epics_type(attribute, value)
     except (IndexError, ValueError) as e:
         logger.warning(
-            "Ignoring put {value} to {pv} as it is invalid for {datatype}: {error}",
+            "Ignoring put {value} to {pv} as it is invalid for {dtype}: {error}",
             value=value,
             pv=pv,
-            datatype=datatype,
+            dtype=attribute.dtype,
             error=e,
         )
         _set_alarm(record, alarm.MAJOR_ALARM)
@@ -368,25 +376,27 @@ async def _run_and_set_alarm(record: RecordWrapper, coro: Awaitable):
 
 def _get_enum_from_alias(
     alias: EnumMapping | CommandAlias,
-):
+) -> type[IntEnum]:
     labels = alias.mapping if isinstance(alias, EnumMapping) else alias.triggers
     # Labels become the PV states by position, so clients can put/get label or index
     members = {name: i for i, name in enumerate(labels)}
     return IntEnum("enum", members)
 
 
-def _get_read_enum_attr_from_type(alias: EnumMapping):
+def _get_read_enum_attr_from_type(alias: EnumMapping) -> AttrR[IntEnum]:
     enum = _get_enum_from_alias(alias)
-    return AttrR(datatype=Enum(enum))
+    return AttrR(enum)
 
 
-def _get_write_enum_attr_from_type(alias: EnumMapping | CommandAlias):
+def _get_write_enum_attr_from_type(
+    alias: EnumMapping | CommandAlias,
+) -> AttrW[IntEnum]:
     enum = _get_enum_from_alias(alias)
-    return AttrW(datatype=Enum(enum))
+    return AttrW(enum)
 
 
 def _resolve_mapping(
-    alias: EnumMapping, datatype: DataType[DType_T]
+    alias: EnumMapping, attribute: Attribute[DType_T]
 ) -> dict[str, DType_T] | None:
     """Convert the mapping values into values of the attribute's datatype.
 
@@ -397,15 +407,15 @@ def _resolve_mapping(
     try:
         # validate casts loosely (e.g. bool("false") is True), this is accepted
         resolved = {
-            name: datatype.validate(value) for name, value in alias.mapping.items()
+            name: attribute.validate(value) for name, value in alias.mapping.items()
         }
         names = _reverse_mapping(resolved)
     except (ValueError, TypeError) as e:
         logger.warning(
-            "Not creating enum alias PV {pv}, as mapping is invalid for {datatype}: "
+            "Not creating enum alias PV {pv}, as mapping is invalid for {dtype}: "
             "{error}",
             pv=alias.pv,
-            datatype=datatype,
+            dtype=attribute.dtype,
             error=e,
         )
         return None
@@ -453,7 +463,7 @@ def _make_command_alias_pv(alias: CommandAlias) -> CommandTriggers:
 
     async def trigger_commands(value) -> None:
         logger.info("PV put: {pv} = {value}", pv=alias.pv, value=repr(value))
-        cast_value = _cast_put(record, enum_attr.datatype, alias.pv, value)
+        cast_value = _cast_put(record, enum_attr, alias.pv, value)
         if cast_value is None:
             return
         await enum_attr.put(cast_value)
@@ -474,8 +484,8 @@ def _add_read_enum_alias(
     if not _validate_pv_length(attribute.name, alias.pv):
         return
 
-    enum = enum_attr.datatype.dtype
-    resolved = _resolve_mapping(alias, attribute.datatype)
+    enum = enum_attr.dtype
+    resolved = _resolve_mapping(alias, attribute)
     if resolved is None:
         return
     names = _reverse_mapping(resolved)
@@ -488,7 +498,7 @@ def _add_read_enum_alias(
             tracer.log_event(
                 "PV set from attribute", topic=attribute, pv=alias.pv, value=repr(value)
             )
-            record.set(cast_to_epics_type(enum_attr.datatype, validated_value))
+            record.set(cast_to_epics_type(enum_attr, validated_value))
             logger.info(
                 "Converting to enum value {enum_value} from fastcs value {value}",
                 enum_value=validated_value,
@@ -506,7 +516,7 @@ def _add_read_enum_alias(
     record = _make_in_record(alias.pv, enum_attr)
     initial_name = names.get(attribute.get())
     if initial_name is not None:
-        record.set(cast_to_epics_type(enum_attr.datatype, enum[initial_name]))
+        record.set(cast_to_epics_type(enum_attr, enum[initial_name]))
     attribute.add_on_update_callback(convert_from_value)
 
 
@@ -518,14 +528,14 @@ def _add_write_enum_alias(
     if not _validate_pv_length(attribute.name, alias.pv):
         return
 
-    resolved = _resolve_mapping(alias, attribute.datatype)
+    resolved = _resolve_mapping(alias, attribute)
     if resolved is None:
         return
     names = _reverse_mapping(resolved)
 
     async def convert_to_value(value) -> None:
         logger.info("PV put: {pv} = {value}", pv=alias.pv, value=repr(value))
-        cast_value = _cast_put(record, enum_attr.datatype, alias.pv, value)
+        cast_value = _cast_put(record, enum_attr, alias.pv, value)
         if cast_value is None:
             return
         await enum_attr.put(cast_value)
@@ -544,9 +554,9 @@ def _add_write_enum_alias(
         converted_value = names.get(value)
 
         if converted_value is not None:
-            enum_value = enum_attr.datatype.dtype[converted_value]
+            enum_value = enum_attr.dtype[converted_value]
             record.set(
-                cast_to_epics_type(enum_attr.datatype, enum_value),
+                cast_to_epics_type(enum_attr, enum_value),
                 process=False,
             )
         else:
@@ -561,9 +571,7 @@ def _add_write_enum_alias(
         initial_name = names.get(attribute.get())
         if initial_name is not None:
             record.set(
-                cast_to_epics_type(
-                    enum_attr.datatype, enum_attr.datatype.dtype[initial_name]
-                ),
+                cast_to_epics_type(enum_attr, enum_attr.dtype[initial_name]),
                 process=False,
             )
         attribute.add_on_update_callback(update_enum_alias)
