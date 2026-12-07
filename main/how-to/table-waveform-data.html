@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Work with Table and Waveform Data &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>Work with Table and Array Data &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../_static/documentation_options.js?v=c9609754"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -409,7 +409,7 @@
 <li class="toctree-l1"><a class="reference internal" href="launch-framework.html">Use the Launch Framework for CLI Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="migrate-to-multi-controller.html">Migrate to Multi-Controller FastCS</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multiple-transports.html">Run Multiple Transports Simultaneously</a></li>
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">Work with Table and Waveform Data</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Work with Table and Array Data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="test-logging.html">Testing Log Output</a></li>
 <li class="toctree-l1"><a class="reference internal" href="update-attributes-from-device.html">Update Attribute Values from a Device</a></li>
 <li class="toctree-l1"><a class="reference internal" href="wait-methods.html">Synchronize Operations with Wait Methods</a></li>
@@ -456,7 +456,7 @@
     
     <li class="breadcrumb-item"><a href="../how-to.html" class="nav-link">How-to Guides</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Work with Table and Waveform Data</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Work with Table and Array Data</span></li>
   </ul>
 </nav>
 </div>
@@ -473,45 +473,45 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="work-with-table-and-waveform-data">
-<h1>Work with Table and Waveform Data<a class="headerlink" href="#work-with-table-and-waveform-data" title="Link to this heading">#</a></h1>
-<p>This guide shows how to use <code class="docutils literal notranslate"><span class="pre">Waveform</span></code> and <code class="docutils literal notranslate"><span class="pre">Table</span></code> datatypes for array-based data.</p>
-<section id="waveform-homogeneous-arrays">
-<h2>Waveform - Homogeneous Arrays<a class="headerlink" href="#waveform-homogeneous-arrays" title="Link to this heading">#</a></h2>
-<p>Use <code class="docutils literal notranslate"><span class="pre">Waveform</span></code> for numpy arrays of a single data type (spectra, time series, images).</p>
-<section id="basic-1d-waveform">
-<h3>Basic 1D Waveform<a class="headerlink" href="#basic-1d-waveform" title="Link to this heading">#</a></h3>
+  <section id="work-with-table-and-array-data">
+<h1>Work with Table and Array Data<a class="headerlink" href="#work-with-table-and-array-data" title="Link to this heading">#</a></h1>
+<p>This guide shows how to use the <code class="docutils literal notranslate"><span class="pre">Array1D</span></code> and <code class="docutils literal notranslate"><span class="pre">Table</span></code> datatypes for array-based data.</p>
+<section id="array1d-homogeneous-arrays">
+<h2>Array1D - Homogeneous Arrays<a class="headerlink" href="#array1d-homogeneous-arrays" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">Array1D</span></code> for numpy arrays of a single element type (spectra, time series, images).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrR</span><span class="p">,</span> <span class="n">AttrRW</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Controller</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Waveform</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Array1D</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">SpectrumController</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
     <span class="c1"># 1D array of 1000 float64 values</span>
-    <span class="n">spectrum</span><span class="p">:</span> <span class="n">AttrR</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Waveform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1000</span><span class="p">,)))</span>
+    <span class="n">spectrum</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Array1D</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1000</span><span class="p">,))</span>
 
-    <span class="c1"># Writable waveform</span>
-    <span class="n">setpoints</span><span class="p">:</span> <span class="n">AttrRW</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">Waveform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">100</span><span class="p">,)))</span>
+    <span class="c1"># Writable array</span>
+    <span class="n">setpoints</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">Array1D</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">100</span><span class="p">,))</span>
 </pre></div>
 </div>
-</section>
-<section id="d-waveform-images">
-<h3>2D Waveform (Images)<a class="headerlink" href="#d-waveform-images" title="Link to this heading">#</a></h3>
+<section id="d-arrays-images">
+<h3>2D Arrays (Images)<a class="headerlink" href="#d-arrays-images" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">Array1D</span></code> is, as the name says, one dimensional. An array of higher rank has no
+ophyd-async-compatible spelling, so write it as <code class="docutils literal notranslate"><span class="pre">np.ndarray</span></code> with an explicit
+<code class="docutils literal notranslate"><span class="pre">array_dtype</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">CameraController</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
     <span class="c1"># 2D array for images (max 1024x1024 uint16)</span>
-    <span class="n">image</span><span class="p">:</span> <span class="n">AttrR</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Waveform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint16</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">)))</span>
+    <span class="n">image</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">array_dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint16</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">))</span>
 
     <span class="c1"># Smaller region of interest</span>
-    <span class="n">roi</span><span class="p">:</span> <span class="n">AttrRW</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">Waveform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint16</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="mi">256</span><span class="p">)))</span>
+    <span class="n">roi</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">array_dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint16</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="mi">256</span><span class="p">))</span>
 </pre></div>
 </div>
 </section>
-<section id="waveform-parameters">
-<h3>Waveform Parameters<a class="headerlink" href="#waveform-parameters" title="Link to this heading">#</a></h3>
+<section id="array-metadata">
+<h3>Array Metadata<a class="headerlink" href="#array-metadata" title="Link to this heading">#</a></h3>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
-<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
 <th class="head"><p>Type</p></th>
 <th class="head"><p>Default</p></th>
 <th class="head"><p>Description</p></th>
@@ -520,8 +520,8 @@
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">array_dtype</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">DTypeLike</span></code></p></td>
-<td><p>(required)</p></td>
-<td><p>Numpy dtype (<code class="docutils literal notranslate"><span class="pre">np.float64</span></code>, <code class="docutils literal notranslate"><span class="pre">np.int32</span></code>, etc.)</p></td>
+<td><p>from the datatype subscript</p></td>
+<td><p>Numpy element type (<code class="docutils literal notranslate"><span class="pre">np.float64</span></code>, <code class="docutils literal notranslate"><span class="pre">np.int32</span></code>, etc.)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">shape</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tuple[int,</span> <span class="pre">...]</span></code></p></td>
@@ -532,12 +532,12 @@
 </table>
 </div>
 </section>
-<section id="updating-waveforms">
-<h3>Updating Waveforms<a class="headerlink" href="#updating-waveforms" title="Link to this heading">#</a></h3>
+<section id="updating-arrays">
+<h3>Updating Arrays<a class="headerlink" href="#updating-arrays" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.methods</span><span class="w"> </span><span class="kn">import</span> <span class="n">scan</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">SpectrumController</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
-    <span class="n">spectrum</span><span class="p">:</span> <span class="n">AttrR</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Waveform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1000</span><span class="p">,)))</span>
+    <span class="n">spectrum</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Array1D</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1000</span><span class="p">,))</span>
 
     <span class="nd">@scan</span><span class="p">(</span><span class="n">period</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">read_spectrum</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -551,14 +551,14 @@
 </section>
 <section id="shape-validation">
 <h3>Shape Validation<a class="headerlink" href="#shape-validation" title="Link to this heading">#</a></h3>
-<p>Waveforms validate that data fits within the declared shape:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">wave</span> <span class="o">=</span> <span class="n">Waveform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">100</span><span class="p">,))</span>
+<p>Arrays validate that data fits within the declared shape:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">spectrum</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Array1D</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">100</span><span class="p">,))</span>
 
 <span class="c1"># OK - fits within shape</span>
-<span class="n">wave</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">]))</span>
+<span class="n">spectrum</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">]))</span>
 
 <span class="c1"># Error - exceeds maximum shape</span>
-<span class="n">wave</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">200</span><span class="p">))</span>  <span class="c1"># ValueError: shape (200,) exceeds maximum (100,)</span>
+<span class="n">spectrum</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">200</span><span class="p">))</span>  <span class="c1"># ValueError: shape (200,) exceeds maximum (100,)</span>
 </pre></div>
 </div>
 </section>
@@ -576,19 +576,22 @@
 
 <span class="k">class</span><span class="w"> </span><span class="nc">MeasurementController</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
     <span class="c1"># Table with columns: name (string), value (float), valid (bool)</span>
-    <span class="n">results</span><span class="p">:</span> <span class="n">AttrR</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Table</span><span class="p">([</span>
-        <span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">,</span> <span class="s2">&quot;S32&quot;</span><span class="p">),</span>       <span class="c1"># 32-character string</span>
-        <span class="p">(</span><span class="s2">&quot;value&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
-        <span class="p">(</span><span class="s2">&quot;valid&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">),</span>
-    <span class="p">]))</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span>
+        <span class="n">Table</span><span class="p">,</span>
+        <span class="n">structured_dtype</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">,</span> <span class="s2">&quot;S32&quot;</span><span class="p">),</span>       <span class="c1"># 32-character string</span>
+            <span class="p">(</span><span class="s2">&quot;value&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">&quot;valid&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">),</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
 </pre></div>
 </div>
 </section>
-<section id="table-parameters">
-<h3>Table Parameters<a class="headerlink" href="#table-parameters" title="Link to this heading">#</a></h3>
+<section id="table-metadata">
+<h3>Table Metadata<a class="headerlink" href="#table-metadata" title="Link to this heading">#</a></h3>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
-<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
 <th class="head"><p>Type</p></th>
 <th class="head"><p>Description</p></th>
 </tr>
@@ -609,11 +612,14 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">ChannelController</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
-    <span class="n">channel_data</span><span class="p">:</span> <span class="n">AttrR</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Table</span><span class="p">([</span>
-        <span class="p">(</span><span class="s2">&quot;channel&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
-        <span class="p">(</span><span class="s2">&quot;temperature&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
-        <span class="p">(</span><span class="s2">&quot;status&quot;</span><span class="p">,</span> <span class="s2">&quot;S10&quot;</span><span class="p">),</span>
-    <span class="p">]))</span>
+    <span class="n">channel_data</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span>
+        <span class="n">Table</span><span class="p">,</span>
+        <span class="n">structured_dtype</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">(</span><span class="s2">&quot;channel&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">&quot;temperature&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">&quot;status&quot;</span><span class="p">,</span> <span class="s2">&quot;S10&quot;</span><span class="p">),</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
 
 <span class="c1"># Create data using numpy structured array</span>
 <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
@@ -705,17 +711,16 @@
   </div>
   <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#waveform-homogeneous-arrays">Waveform - Homogeneous Arrays</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-1d-waveform">Basic 1D Waveform</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#d-waveform-images">2D Waveform (Images)</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#waveform-parameters">Waveform Parameters</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#updating-waveforms">Updating Waveforms</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#array1d-homogeneous-arrays">Array1D - Homogeneous Arrays</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#d-arrays-images">2D Arrays (Images)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#array-metadata">Array Metadata</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#updating-arrays">Updating Arrays</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shape-validation">Shape Validation</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-structured-arrays">Table - Structured Arrays</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-table">Basic Table</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#table-parameters">Table Parameters</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#table-metadata">Table Metadata</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-table-data">Creating Table Data</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#accessing-table-data">Accessing Table Data</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#common-string-types-in-tables">Common String Types in Tables</a></li>

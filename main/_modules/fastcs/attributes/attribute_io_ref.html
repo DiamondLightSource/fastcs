@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fastcs.attributes.attribute_io_ref &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>fastcs.attributes.attribute_io_ref &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../../../_static/documentation_options.js?v=c9609754"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -478,6 +478,14 @@
     <span class="s2">&quot;AttributeIORefT&quot;</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">AttributeIORef</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="n">AttributeIORef</span><span class="p">,</span> <span class="n">covariant</span><span class="o">=</span><span class="kc">True</span>
 <span class="p">)</span>
 <span class="sd">&quot;&quot;&quot;An `AttributeIORef` for an `Attribute`&quot;&quot;&quot;</span>
+
+<span class="n">IORef_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">&quot;IORef_T&quot;</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">AttributeIORef</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="n">AttributeIORef</span><span class="p">)</span>
+<span class="sd">&quot;&quot;&quot;A TypeVar of `AttributeIORef` for the constructor overloads</span>
+
+<span class="sd">Distinct from `AttributeIORefT` because the overloads bind it from ``io_ref`` in</span>
+<span class="sd">the same signature that annotates ``self``, and a class-scoped TypeVar cannot be</span>
+<span class="sd">used there.</span>
+<span class="sd">&quot;&quot;&quot;</span>
 </pre></div>
 
                 </article>

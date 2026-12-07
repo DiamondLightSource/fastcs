@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>fastcs.datatypes &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>fastcs.datatypes &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../_static/documentation_options.js?v=c9609754"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -65,7 +65,7 @@
     <link rel="icon" href="../_static/fastcs.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="fastcs.datatypes.bool" href="fastcs.datatypes.bool.html" />
+    <link rel="next" title="fastcs.datatypes.limits" href="fastcs.datatypes.limits.html" />
     <link rel="prev" title="fastcs.controllers.controller_vector" href="fastcs.controllers.controller_vector.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -430,14 +430,10 @@
 </ul>
 </details></li>
 <li class="toctree-l2 current active has-children"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes</span></code></a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.bool.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.bool</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.datatype.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.datatype</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.enum.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.enum</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.float.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.float</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.int.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.int</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.string.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.string</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.table.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.table</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.waveform.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.waveform</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.limits.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.limits</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.meta.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.meta</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.types.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.types</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.validation.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.validation</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.demo.html"><code class="docutils literal notranslate"><span class="pre">fastcs.demo</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -566,29 +562,17 @@
 <p class="rubric">Submodules</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="fastcs.datatypes.bool.html#module-fastcs.datatypes.bool" title="fastcs.datatypes.bool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="fastcs.datatypes.limits.html#module-fastcs.datatypes.limits" title="fastcs.datatypes.limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">limits</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="fastcs.datatypes.datatype.html#module-fastcs.datatypes.datatype" title="fastcs.datatypes.datatype"><code class="xref py py-obj docutils literal notranslate"><span class="pre">datatype</span></code></a></p></td>
-<td><p></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="fastcs.datatypes.meta.html#module-fastcs.datatypes.meta" title="fastcs.datatypes.meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">meta</span></code></a></p></td>
+<td><p>Per-datatype metadata, as typed dicts (ADR 0014).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="fastcs.datatypes.enum.html#module-fastcs.datatypes.enum" title="fastcs.datatypes.enum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enum</span></code></a></p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="fastcs.datatypes.types.html#module-fastcs.datatypes.types" title="fastcs.datatypes.types"><code class="xref py py-obj docutils literal notranslate"><span class="pre">types</span></code></a></p></td>
+<td><p>The python types a FastCS <a class="reference internal" href="fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute" title="fastcs.attributes.attribute.Attribute"><code class="xref any py py-class docutils literal notranslate"><span class="pre">Attribute</span></code></a> can hold, and how they are spelled.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="fastcs.datatypes.float.html#module-fastcs.datatypes.float" title="fastcs.datatypes.float"><code class="xref py py-obj docutils literal notranslate"><span class="pre">float</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="fastcs.datatypes.int.html#module-fastcs.datatypes.int" title="fastcs.datatypes.int"><code class="xref py py-obj docutils literal notranslate"><span class="pre">int</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="fastcs.datatypes.string.html#module-fastcs.datatypes.string" title="fastcs.datatypes.string"><code class="xref py py-obj docutils literal notranslate"><span class="pre">string</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="fastcs.datatypes.table.html#module-fastcs.datatypes.table" title="fastcs.datatypes.table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">table</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="fastcs.datatypes.waveform.html#module-fastcs.datatypes.waveform" title="fastcs.datatypes.waveform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">waveform</span></code></a></p></td>
-<td><p></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="fastcs.datatypes.validation.html#module-fastcs.datatypes.validation" title="fastcs.datatypes.validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validation</span></code></a></p></td>
+<td><p>Validating and comparing attribute values against a datatype and its metadata.</p></td>
 </tr>
 </tbody>
 </table>
@@ -615,11 +599,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="fastcs.datatypes.bool.html"
+       href="fastcs.datatypes.limits.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.bool</span></code></p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.limits</span></code></p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

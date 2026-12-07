@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fastcs.attributes.attr_w &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>fastcs.attributes.attr_w &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../../../_static/documentation_options.js?v=c9609754"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -449,13 +449,28 @@
                 <article class="bd-article">
                   
   <h1>Source code for fastcs.attributes.attr_w</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Awaitable</span><span class="p">,</span> <span class="n">Callable</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Unpack</span><span class="p">,</span> <span class="n">overload</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes.attribute</span><span class="w"> </span><span class="kn">import</span> <span class="n">Attribute</span><span class="p">,</span> <span class="n">AttributeAccessMode</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes.attribute_io_ref</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttributeIORefT</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataType</span><span class="p">,</span> <span class="n">DType_T</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes.attribute_io_ref</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttributeIORefT</span><span class="p">,</span> <span class="n">IORef_T</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Array1DMeta</span><span class="p">,</span>
+    <span class="n">Array_T</span><span class="p">,</span>
+    <span class="n">BoolMeta</span><span class="p">,</span>
+    <span class="n">DType_T</span><span class="p">,</span>
+    <span class="n">Enum_T</span><span class="p">,</span>
+    <span class="n">EnumMeta</span><span class="p">,</span>
+    <span class="n">FloatMeta</span><span class="p">,</span>
+    <span class="n">IntMeta</span><span class="p">,</span>
+    <span class="n">StrMeta</span><span class="p">,</span>
+    <span class="n">Table</span><span class="p">,</span>
+    <span class="n">TableMeta</span><span class="p">,</span>
+    <span class="n">check_control_limits</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 
 <span class="n">AttrOnPutCallback</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="s2">&quot;AttrW[DType_T, Any]&quot;</span><span class="p">,</span> <span class="n">DType_T</span><span class="p">],</span> <span class="n">Awaitable</span><span class="p">[</span><span class="kc">None</span><span class="p">]]</span>
@@ -469,19 +484,81 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">AttrW</span><span class="p">(</span><span class="n">Attribute</span><span class="p">[</span><span class="n">DType_T</span><span class="p">,</span> <span class="n">AttributeIORefT</span><span class="p">]):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;A write-only ``Attribute``.&quot;&quot;&quot;</span>
 
+    <span class="c1"># One overload per datatype, so that metadata a datatype has no use for is</span>
+    <span class="c1"># a type error rather than a field silently ignored: ``AttrW(str,</span>
+    <span class="c1"># precision=3)`` does not type check.</span>
+    <span class="c1">#</span>
+    <span class="c1"># Overload resolution takes the first datatype a call matches, and ``bool``</span>
+    <span class="c1"># matches ``int`` while ``int`` matches ``float``. So ``AttrW(bool,</span>
+    <span class="c1"># units=...)`` resolves to the ``int`` overload rather than failing here -</span>
+    <span class="c1"># the constructor&#39;s runtime check is what rejects it. A call whose metadata</span>
+    <span class="c1"># is valid always picks its own datatype&#39;s overload.</span>
+    <span class="c1">#</span>
+    <span class="c1"># ``Enum`` comes first because ``IntEnum`` subclasses ``int``, so it would</span>
+    <span class="c1"># otherwise resolve to the ``int`` overload.</span>
+    <span class="nd">@overload</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">[</span><span class="n">Enum_T</span><span class="p">,</span> <span class="n">IORef_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Enum_T</span><span class="p">],</span>
+        <span class="n">io_ref</span><span class="p">:</span> <span class="n">IORef_T</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">EnumMeta</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+    <span class="nd">@overload</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">IORef_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="nb">bool</span><span class="p">],</span>
+        <span class="n">io_ref</span><span class="p">:</span> <span class="n">IORef_T</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">BoolMeta</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+    <span class="nd">@overload</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">IORef_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span>
+        <span class="n">io_ref</span><span class="p">:</span> <span class="n">IORef_T</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">IntMeta</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+    <span class="nd">@overload</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">IORef_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+        <span class="n">io_ref</span><span class="p">:</span> <span class="n">IORef_T</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">FloatMeta</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+    <span class="nd">@overload</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">IORef_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">io_ref</span><span class="p">:</span> <span class="n">IORef_T</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">StrMeta</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+    <span class="nd">@overload</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">[</span><span class="n">Table</span><span class="p">,</span> <span class="n">IORef_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Table</span><span class="p">],</span>
+        <span class="n">io_ref</span><span class="p">:</span> <span class="n">IORef_T</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">TableMeta</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
+    <span class="nd">@overload</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">[</span><span class="n">Array_T</span><span class="p">,</span> <span class="n">IORef_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Array_T</span><span class="p">],</span>
+        <span class="n">io_ref</span><span class="p">:</span> <span class="n">IORef_T</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Unpack</span><span class="p">[</span><span class="n">Array1DMeta</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
         <span class="n">io_ref</span><span class="p">:</span> <span class="n">AttributeIORefT</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-            <span class="n">datatype</span><span class="p">,</span>  <span class="c1"># type: ignore</span>
-            <span class="n">io_ref</span><span class="p">,</span>
-            <span class="n">group</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">datatype</span><span class="p">,</span> <span class="n">io_ref</span><span class="p">,</span> <span class="o">**</span><span class="n">meta</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_on_put_callback</span><span class="p">:</span> <span class="n">AttrOnPutCallback</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Callback to action a change to the setpoint of the attribute&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sync_setpoint_callbacks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AttrSyncSetpointCallback</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
@@ -506,7 +583,8 @@
 <span class="sd">        that has read a new value from some underlying source, call `AttrR.update`.</span>
 
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">setpoint</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">setpoint</span><span class="p">)</span>
+        <span class="n">setpoint</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">setpoint</span><span class="p">)</span>
+        <span class="n">check_control_limits</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="p">,</span> <span class="n">setpoint</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_put_callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_put_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">setpoint</span><span class="p">)</span>

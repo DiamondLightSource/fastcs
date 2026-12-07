@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fastcs.transports.epics.ca.ioc &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>fastcs.transports.epics.ca.ioc &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../../../../../_static/documentation_options.js?v=c9609754"></script>
     <script src="../../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -455,13 +455,14 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntEnum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">TypeVar</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">softioc</span><span class="w"> </span><span class="kn">import</span> <span class="n">alarm</span><span class="p">,</span> <span class="n">builder</span><span class="p">,</span> <span class="n">softioc</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">softioc.asyncio_dispatcher</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncioDispatcher</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">softioc.pythonSoftIoc</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordWrapper</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrR</span><span class="p">,</span> <span class="n">AttrRW</span><span class="p">,</span> <span class="n">AttrW</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Attribute</span><span class="p">,</span> <span class="n">AttrR</span><span class="p">,</span> <span class="n">AttrRW</span><span class="p">,</span> <span class="n">AttrW</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ControllerAPI</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataType</span><span class="p">,</span> <span class="n">DType_T</span><span class="p">,</span> <span class="n">Enum</span><span class="p">,</span> <span class="n">Waveform</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_ARRAY_SHAPE</span><span class="p">,</span> <span class="n">DType_T</span><span class="p">,</span> <span class="n">is_table</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.methods</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.tracer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tracer</span>
@@ -562,12 +563,19 @@
         <span class="n">pv_prefix</span> <span class="o">=</span> <span class="n">pv_prefix_from_path</span><span class="p">(</span><span class="n">controller_api</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">attr_name</span><span class="p">,</span> <span class="n">attribute</span> <span class="ow">in</span> <span class="n">controller_api</span><span class="o">.</span><span class="n">attributes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">is_table</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">meta</span><span class="p">):</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="s2">&quot;Table attributes are not supported in EPICS CA transport&quot;</span><span class="p">,</span>
+                    <span class="n">attribute</span><span class="o">=</span><span class="n">attribute</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">continue</span>
+
             <span class="k">if</span> <span class="p">(</span>
-                <span class="nb">isinstance</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">Waveform</span><span class="p">)</span>
-                <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span>
+                <span class="nb">issubclass</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;shape&quot;</span><span class="p">,</span> <span class="n">DEFAULT_ARRAY_SHAPE</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">1</span>
             <span class="p">):</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-                    <span class="s2">&quot;Only 1D Waveform attributes are supported in EPICS CA transport&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;Only 1D array attributes are supported in EPICS CA transport&quot;</span><span class="p">,</span>
                     <span class="n">attribute</span><span class="o">=</span><span class="n">attribute</span><span class="p">,</span>
                 <span class="p">)</span>
                 <span class="k">continue</span>
@@ -626,7 +634,7 @@
             <span class="s2">&quot;PV set from attribute&quot;</span><span class="p">,</span> <span class="n">topic</span><span class="o">=</span><span class="n">attribute</span><span class="p">,</span> <span class="n">pv</span><span class="o">=</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="p">)</span>
 
-        <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span>
+        <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span>
 
     <span class="n">record</span> <span class="o">=</span> <span class="n">_make_in_record</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">attribute</span><span class="p">)</span>
 
@@ -650,7 +658,7 @@
             <span class="s2">&quot;PV setpoint set from attribute&quot;</span><span class="p">,</span> <span class="n">topic</span><span class="o">=</span><span class="n">attribute</span><span class="p">,</span> <span class="n">pv</span><span class="o">=</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="p">)</span>
 
-        <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">value</span><span class="p">),</span> <span class="n">process</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="p">,</span> <span class="n">value</span><span class="p">),</span> <span class="n">process</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
     <span class="n">attribute</span><span class="o">.</span><span class="n">add_sync_setpoint_callback</span><span class="p">(</span><span class="n">set_setpoint_without_process</span><span class="p">)</span>
 
@@ -665,7 +673,7 @@
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">on_update</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PV put: </span><span class="si">{pv}</span><span class="s2"> = </span><span class="si">{value}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">pv</span><span class="o">=</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-        <span class="n">cast_value</span> <span class="o">=</span> <span class="n">_cast_put</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">cast_value</span> <span class="o">=</span> <span class="n">_cast_put</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">attribute</span><span class="p">,</span> <span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">cast_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="k">await</span> <span class="n">_run_and_set_alarm</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">attribute</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">cast_value</span><span class="p">))</span>
@@ -779,17 +787,17 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_cast_put</span><span class="p">(</span>
-    <span class="n">record</span><span class="p">:</span> <span class="n">RecordWrapper</span><span class="p">,</span> <span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span> <span class="n">pv</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span>
+    <span class="n">record</span><span class="p">:</span> <span class="n">RecordWrapper</span><span class="p">,</span> <span class="n">attribute</span><span class="p">:</span> <span class="n">Attribute</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span> <span class="n">pv</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DType_T</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Cast an EPICS put value, or log and raise a MAJOR_ALARM if it is invalid.&quot;&quot;&quot;</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">cast_from_epics_type</span><span class="p">(</span><span class="n">datatype</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">cast_from_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">IndexError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-            <span class="s2">&quot;Ignoring put </span><span class="si">{value}</span><span class="s2"> to </span><span class="si">{pv}</span><span class="s2"> as it is invalid for </span><span class="si">{datatype}</span><span class="s2">: </span><span class="si">{error}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Ignoring put </span><span class="si">{value}</span><span class="s2"> to </span><span class="si">{pv}</span><span class="s2"> as it is invalid for </span><span class="si">{dtype}</span><span class="s2">: </span><span class="si">{error}</span><span class="s2">&quot;</span><span class="p">,</span>
             <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
             <span class="n">pv</span><span class="o">=</span><span class="n">pv</span><span class="p">,</span>
-            <span class="n">datatype</span><span class="o">=</span><span class="n">datatype</span><span class="p">,</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
             <span class="n">error</span><span class="o">=</span><span class="n">e</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">_set_alarm</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">alarm</span><span class="o">.</span><span class="n">MAJOR_ALARM</span><span class="p">)</span>
@@ -822,25 +830,27 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_get_enum_from_alias</span><span class="p">(</span>
     <span class="n">alias</span><span class="p">:</span> <span class="n">EnumMapping</span> <span class="o">|</span> <span class="n">CommandAlias</span><span class="p">,</span>
-<span class="p">):</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">IntEnum</span><span class="p">]:</span>
     <span class="n">labels</span> <span class="o">=</span> <span class="n">alias</span><span class="o">.</span><span class="n">mapping</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">alias</span><span class="p">,</span> <span class="n">EnumMapping</span><span class="p">)</span> <span class="k">else</span> <span class="n">alias</span><span class="o">.</span><span class="n">triggers</span>
     <span class="c1"># Labels become the PV states by position, so clients can put/get label or index</span>
     <span class="n">members</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">labels</span><span class="p">)}</span>
     <span class="k">return</span> <span class="n">IntEnum</span><span class="p">(</span><span class="s2">&quot;enum&quot;</span><span class="p">,</span> <span class="n">members</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_get_read_enum_attr_from_type</span><span class="p">(</span><span class="n">alias</span><span class="p">:</span> <span class="n">EnumMapping</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_read_enum_attr_from_type</span><span class="p">(</span><span class="n">alias</span><span class="p">:</span> <span class="n">EnumMapping</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AttrR</span><span class="p">[</span><span class="n">IntEnum</span><span class="p">]:</span>
     <span class="n">enum</span> <span class="o">=</span> <span class="n">_get_enum_from_alias</span><span class="p">(</span><span class="n">alias</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">datatype</span><span class="o">=</span><span class="n">Enum</span><span class="p">(</span><span class="n">enum</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">enum</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_get_write_enum_attr_from_type</span><span class="p">(</span><span class="n">alias</span><span class="p">:</span> <span class="n">EnumMapping</span> <span class="o">|</span> <span class="n">CommandAlias</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_write_enum_attr_from_type</span><span class="p">(</span>
+    <span class="n">alias</span><span class="p">:</span> <span class="n">EnumMapping</span> <span class="o">|</span> <span class="n">CommandAlias</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AttrW</span><span class="p">[</span><span class="n">IntEnum</span><span class="p">]:</span>
     <span class="n">enum</span> <span class="o">=</span> <span class="n">_get_enum_from_alias</span><span class="p">(</span><span class="n">alias</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">AttrW</span><span class="p">(</span><span class="n">datatype</span><span class="o">=</span><span class="n">Enum</span><span class="p">(</span><span class="n">enum</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">AttrW</span><span class="p">(</span><span class="n">enum</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_mapping</span><span class="p">(</span>
-    <span class="n">alias</span><span class="p">:</span> <span class="n">EnumMapping</span><span class="p">,</span> <span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]</span>
+    <span class="n">alias</span><span class="p">:</span> <span class="n">EnumMapping</span><span class="p">,</span> <span class="n">attribute</span><span class="p">:</span> <span class="n">Attribute</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">DType_T</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert the mapping values into values of the attribute&#39;s datatype.</span>
 
@@ -851,15 +861,15 @@
     <span class="k">try</span><span class="p">:</span>
         <span class="c1"># validate casts loosely (e.g. bool(&quot;false&quot;) is True), this is accepted</span>
         <span class="n">resolved</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">name</span><span class="p">:</span> <span class="n">datatype</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">alias</span><span class="o">.</span><span class="n">mapping</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="n">name</span><span class="p">:</span> <span class="n">attribute</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">alias</span><span class="o">.</span><span class="n">mapping</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
         <span class="p">}</span>
         <span class="n">names</span> <span class="o">=</span> <span class="n">_reverse_mapping</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-            <span class="s2">&quot;Not creating enum alias PV </span><span class="si">{pv}</span><span class="s2">, as mapping is invalid for </span><span class="si">{datatype}</span><span class="s2">: &quot;</span>
+            <span class="s2">&quot;Not creating enum alias PV </span><span class="si">{pv}</span><span class="s2">, as mapping is invalid for </span><span class="si">{dtype}</span><span class="s2">: &quot;</span>
             <span class="s2">&quot;</span><span class="si">{error}</span><span class="s2">&quot;</span><span class="p">,</span>
             <span class="n">pv</span><span class="o">=</span><span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span>
-            <span class="n">datatype</span><span class="o">=</span><span class="n">datatype</span><span class="p">,</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
             <span class="n">error</span><span class="o">=</span><span class="n">e</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="kc">None</span>
@@ -907,7 +917,7 @@
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">trigger_commands</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PV put: </span><span class="si">{pv}</span><span class="s2"> = </span><span class="si">{value}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">pv</span><span class="o">=</span><span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-        <span class="n">cast_value</span> <span class="o">=</span> <span class="n">_cast_put</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">cast_value</span> <span class="o">=</span> <span class="n">_cast_put</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">enum_attr</span><span class="p">,</span> <span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">cast_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="k">await</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">cast_value</span><span class="p">)</span>
@@ -928,8 +938,8 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">_validate_pv_length</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">):</span>
         <span class="k">return</span>
 
-    <span class="n">enum</span> <span class="o">=</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">dtype</span>
-    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_resolve_mapping</span><span class="p">(</span><span class="n">alias</span><span class="p">,</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span>
+    <span class="n">enum</span> <span class="o">=</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">dtype</span>
+    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_resolve_mapping</span><span class="p">(</span><span class="n">alias</span><span class="p">,</span> <span class="n">attribute</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">resolved</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span>
     <span class="n">names</span> <span class="o">=</span> <span class="n">_reverse_mapping</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
@@ -942,7 +952,7 @@
             <span class="n">tracer</span><span class="o">.</span><span class="n">log_event</span><span class="p">(</span>
                 <span class="s2">&quot;PV set from attribute&quot;</span><span class="p">,</span> <span class="n">topic</span><span class="o">=</span><span class="n">attribute</span><span class="p">,</span> <span class="n">pv</span><span class="o">=</span><span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="p">)</span>
-            <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">validated_value</span><span class="p">))</span>
+            <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">enum_attr</span><span class="p">,</span> <span class="n">validated_value</span><span class="p">))</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
                 <span class="s2">&quot;Converting to enum value </span><span class="si">{enum_value}</span><span class="s2"> from fastcs value </span><span class="si">{value}</span><span class="s2">&quot;</span><span class="p">,</span>
                 <span class="n">enum_value</span><span class="o">=</span><span class="n">validated_value</span><span class="p">,</span>
@@ -960,7 +970,7 @@
     <span class="n">record</span> <span class="o">=</span> <span class="n">_make_in_record</span><span class="p">(</span><span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">enum_attr</span><span class="p">)</span>
     <span class="n">initial_name</span> <span class="o">=</span> <span class="n">names</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
     <span class="k">if</span> <span class="n">initial_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">enum</span><span class="p">[</span><span class="n">initial_name</span><span class="p">]))</span>
+        <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">enum_attr</span><span class="p">,</span> <span class="n">enum</span><span class="p">[</span><span class="n">initial_name</span><span class="p">]))</span>
     <span class="n">attribute</span><span class="o">.</span><span class="n">add_on_update_callback</span><span class="p">(</span><span class="n">convert_from_value</span><span class="p">)</span>
 
 
@@ -972,14 +982,14 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">_validate_pv_length</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">):</span>
         <span class="k">return</span>
 
-    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_resolve_mapping</span><span class="p">(</span><span class="n">alias</span><span class="p">,</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span>
+    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_resolve_mapping</span><span class="p">(</span><span class="n">alias</span><span class="p">,</span> <span class="n">attribute</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">resolved</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span>
     <span class="n">names</span> <span class="o">=</span> <span class="n">_reverse_mapping</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">convert_to_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PV put: </span><span class="si">{pv}</span><span class="s2"> = </span><span class="si">{value}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">pv</span><span class="o">=</span><span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">repr</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-        <span class="n">cast_value</span> <span class="o">=</span> <span class="n">_cast_put</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">cast_value</span> <span class="o">=</span> <span class="n">_cast_put</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="n">enum_attr</span><span class="p">,</span> <span class="n">alias</span><span class="o">.</span><span class="n">pv</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">cast_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="k">await</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">cast_value</span><span class="p">)</span>
@@ -998,9 +1008,9 @@
         <span class="n">converted_value</span> <span class="o">=</span> <span class="n">names</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">converted_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">enum_value</span> <span class="o">=</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">converted_value</span><span class="p">]</span>
+            <span class="n">enum_value</span> <span class="o">=</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">converted_value</span><span class="p">]</span>
             <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
-                <span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">enum_value</span><span class="p">),</span>
+                <span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">enum_attr</span><span class="p">,</span> <span class="n">enum_value</span><span class="p">),</span>
                 <span class="n">process</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1015,9 +1025,7 @@
         <span class="n">initial_name</span> <span class="o">=</span> <span class="n">names</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
         <span class="k">if</span> <span class="n">initial_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">record</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
-                <span class="n">cast_to_epics_type</span><span class="p">(</span>
-                    <span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">initial_name</span><span class="p">]</span>
-                <span class="p">),</span>
+                <span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">enum_attr</span><span class="p">,</span> <span class="n">enum_attr</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">initial_name</span><span class="p">]),</span>
                 <span class="n">process</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="n">attribute</span><span class="o">.</span><span class="n">add_on_update_callback</span><span class="p">(</span><span class="n">update_enum_alias</span><span class="p">)</span>

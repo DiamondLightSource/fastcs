@@ -10,6 +10,8 @@
         
         
         
+        
+        
 
 .. automodule:: fastcs.transports.epics.pva.types
     :members:
@@ -33,7 +35,9 @@
         cast_to_p4p_value
         make_p4p_type
         p4p_alarm_states
+        p4p_control
         p4p_display
         p4p_timestamp_now
+        p4p_value_alarm
     
     

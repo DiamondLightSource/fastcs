@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Arrange EPICS Screens with Groups and Sub-Controllers &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>Arrange EPICS Screens with Groups and Sub-Controllers &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../_static/documentation_options.js?v=c9609754"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -409,7 +409,7 @@
 <li class="toctree-l1"><a class="reference internal" href="launch-framework.html">Use the Launch Framework for CLI Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="migrate-to-multi-controller.html">Migrate to Multi-Controller FastCS</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multiple-transports.html">Run Multiple Transports Simultaneously</a></li>
-<li class="toctree-l1"><a class="reference internal" href="table-waveform-data.html">Work with Table and Waveform Data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="table-waveform-data.html">Work with Table and Array Data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="test-logging.html">Testing Log Output</a></li>
 <li class="toctree-l1"><a class="reference internal" href="update-attributes-from-device.html">Update Attribute Values from a Device</a></li>
 <li class="toctree-l1"><a class="reference internal" href="wait-methods.html">Synchronize Operations with Wait Methods</a></li>
@@ -487,17 +487,16 @@ on the generated screen. Assigning a <code class="docutils literal notranslate">
 box.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrR</span><span class="p">,</span> <span class="n">AttrRW</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Controller</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Float</span><span class="p">,</span> <span class="n">Int</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.methods</span><span class="w"> </span><span class="kn">import</span> <span class="n">command</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">PowerSupplyController</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
-    <span class="n">voltage</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">Float</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
-    <span class="n">current</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">Float</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
-    <span class="n">power</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Float</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
+    <span class="n">voltage</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
+    <span class="n">current</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
+    <span class="n">power</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
 
-    <span class="n">temperature</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Float</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Status&quot;</span><span class="p">)</span>
-    <span class="n">fault_code</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Int</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Status&quot;</span><span class="p">)</span>
+    <span class="n">temperature</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Status&quot;</span><span class="p">)</span>
+    <span class="n">fault_code</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Status&quot;</span><span class="p">)</span>
 
     <span class="nd">@command</span><span class="p">(</span><span class="n">group</span><span class="o">=</span><span class="s2">&quot;Actions&quot;</span><span class="p">)</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">reset_faults</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -520,14 +519,13 @@ the transport to generate a top-level screen with navigation links to per-sub-co
 sub-screens.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrR</span><span class="p">,</span> <span class="n">AttrRW</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Controller</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Float</span><span class="p">,</span> <span class="n">Int</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.methods</span><span class="w"> </span><span class="kn">import</span> <span class="n">command</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">ChannelController</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
-    <span class="n">voltage</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">Float</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
-    <span class="n">current</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="n">Float</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
-    <span class="n">temperature</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Float</span><span class="p">(),</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Status&quot;</span><span class="p">)</span>
+    <span class="n">voltage</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
+    <span class="n">current</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Output&quot;</span><span class="p">)</span>
+    <span class="n">temperature</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;Status&quot;</span><span class="p">)</span>
 
     <span class="nd">@command</span><span class="p">(</span><span class="n">group</span><span class="o">=</span><span class="s2">&quot;Actions&quot;</span><span class="p">)</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">enable</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -535,7 +533,7 @@ sub-screens.</p>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">MultiChannelPSU</span><span class="p">(</span><span class="n">Controller</span><span class="p">):</span>
-    <span class="n">total_power</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Float</span><span class="p">())</span>
+    <span class="n">total_power</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
 
     <span class="nd">@command</span><span class="p">()</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">disable_all</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>

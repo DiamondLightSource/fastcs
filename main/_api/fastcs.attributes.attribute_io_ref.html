@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>fastcs.attributes.attribute_io_ref &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>fastcs.attributes.attribute_io_ref &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../_static/documentation_options.js?v=c9609754"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -430,14 +430,10 @@
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.datatypes.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.bool.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.bool</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.datatype.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.datatype</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.enum.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.enum</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.float.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.float</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.int.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.int</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.string.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.string</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.table.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.table</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.waveform.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.waveform</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.limits.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.limits</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.meta.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.meta</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.types.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.types</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.validation.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.validation</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.demo.html"><code class="docutils literal notranslate"><span class="pre">fastcs.demo</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -575,6 +571,9 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORefT" title="fastcs.attributes.attribute_io_ref.AttributeIORefT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AttributeIORefT</span></code></a></p></td>
 <td><p>An <a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORef" title="fastcs.attributes.attribute_io_ref.AttributeIORef"><code class="xref any py py-class docutils literal notranslate"><span class="pre">AttributeIORef</span></code></a> for an <a class="reference internal" href="fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute" title="fastcs.attributes.attribute.Attribute"><code class="xref any py py-class docutils literal notranslate"><span class="pre">Attribute</span></code></a></p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fastcs.attributes.attribute_io_ref.IORef_T" title="fastcs.attributes.attribute_io_ref.IORef_T"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IORef_T</span></code></a></p></td>
+<td><p>A TypeVar of <a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORef" title="fastcs.attributes.attribute_io_ref.AttributeIORef"><code class="xref any py py-class docutils literal notranslate"><span class="pre">AttributeIORef</span></code></a> for the constructor overloads</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -600,6 +599,16 @@ server.</p>
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.attributes.attribute_io_ref.</span></span><span class="sig-name descname"><span class="pre">AttributeIORefT</span></span><a class="headerlink" href="#fastcs.attributes.attribute_io_ref.AttributeIORefT" title="Link to this definition">#</a></dt>
 <dd><p>An <a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORef" title="fastcs.attributes.attribute_io_ref.AttributeIORef"><code class="xref any py py-class docutils literal notranslate"><span class="pre">AttributeIORef</span></code></a> for an <a class="reference internal" href="fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute" title="fastcs.attributes.attribute.Attribute"><code class="xref any py py-class docutils literal notranslate"><span class="pre">Attribute</span></code></a></p>
 <p>alias of TypeVar(‘AttributeIORefT’, bound=<a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORef" title="fastcs.attributes.attribute_io_ref.AttributeIORef"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeIORef</span></code></a>, covariant=True)</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.attributes.attribute_io_ref.IORef_T">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.attributes.attribute_io_ref.</span></span><span class="sig-name descname"><span class="pre">IORef_T</span></span><a class="headerlink" href="#fastcs.attributes.attribute_io_ref.IORef_T" title="Link to this definition">#</a></dt>
+<dd><p>A TypeVar of <a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORef" title="fastcs.attributes.attribute_io_ref.AttributeIORef"><code class="xref any py py-class docutils literal notranslate"><span class="pre">AttributeIORef</span></code></a> for the constructor overloads</p>
+<p>Distinct from <a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORefT" title="fastcs.attributes.attribute_io_ref.AttributeIORefT"><code class="xref any py py-class docutils literal notranslate"><span class="pre">AttributeIORefT</span></code></a> because the overloads bind it from <code class="docutils literal notranslate"><span class="pre">io_ref</span></code> in
+the same signature that annotates <code class="docutils literal notranslate"><span class="pre">self</span></code>, and a class-scoped TypeVar cannot be
+used there.</p>
+<p>alias of TypeVar(‘IORef_T’, bound=<a class="reference internal" href="#fastcs.attributes.attribute_io_ref.AttributeIORef" title="fastcs.attributes.attribute_io_ref.AttributeIORef"><code class="xref py py-class docutils literal notranslate"><span class="pre">AttributeIORef</span></code></a>)</p>
 </dd></dl>
 
 </section>
@@ -656,6 +665,7 @@ server.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.attributes.attribute_io_ref.AttributeIORefT"><code class="docutils literal notranslate"><span class="pre">AttributeIORefT</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.attributes.attribute_io_ref.IORef_T"><code class="docutils literal notranslate"><span class="pre">IORef_T</span></code></a></li>
 </ul>
   </nav></div>
 

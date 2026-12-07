@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Transports &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>Transports &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../_static/documentation_options.js?v=c9609754"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -626,22 +626,30 @@ layer.</p>
 representation (e.g., posting to a PV, updating a REST endpoint cache, publishing the
 change to a subscriber).</p>
 </section>
-<section id="update-datatype-callbacks">
-<h3>Update Datatype Callbacks<a class="headerlink" href="#update-datatype-callbacks" title="Link to this heading">#</a></h3>
-<p>Use <code class="docutils literal notranslate"><span class="pre">add_update_datatype_callback()</span></code> to update protocol metadata when an attribute’s datatype changes. This is useful for protocols that expose datatype metadata (like EPICS record fields).</p>
+<section id="update-metadata-callbacks">
+<h3>Update Metadata Callbacks<a class="headerlink" href="#update-metadata-callbacks" title="Link to this heading">#</a></h3>
+<p>Use <code class="docutils literal notranslate"><span class="pre">add_update_meta_callback()</span></code> to update protocol metadata when an attribute’s
+metadata changes. This is useful for protocols that expose that metadata (like EPICS
+record fields).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">create_read</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">attribute</span><span class="p">):</span>
     <span class="o">...</span>
 
     <span class="n">attribute</span><span class="o">.</span><span class="n">add_on_update_callback</span><span class="p">(</span><span class="n">update_protocol_value</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">update_protocol_metadata</span><span class="p">(</span><span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">):</span>
-        <span class="n">protocol_read</span><span class="o">.</span><span class="n">set_units</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
-        <span class="n">protocol_read</span><span class="o">.</span><span class="n">set_limits</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">datatype</span><span class="o">.</span><span class="n">max</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_protocol_metadata</span><span class="p">(</span><span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">):</span>
+        <span class="n">protocol_read</span><span class="o">.</span><span class="n">set_units</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;units&quot;</span><span class="p">))</span>
+        <span class="n">limits</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;limits&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">limits</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">protocol_read</span><span class="o">.</span><span class="n">set_limits</span><span class="p">(</span><span class="n">limits</span><span class="o">.</span><span class="n">control</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="n">limits</span><span class="o">.</span><span class="n">control</span><span class="o">.</span><span class="n">high</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">protocol_read</span><span class="o">.</span><span class="n">clear_limits</span><span class="p">()</span>
 
-    <span class="n">attribute</span><span class="o">.</span><span class="n">add_update_datatype_callback</span><span class="p">(</span><span class="n">update_protocol_metadata</span><span class="p">)</span>
+    <span class="n">attribute</span><span class="o">.</span><span class="n">add_update_meta_callback</span><span class="p">(</span><span class="n">update_protocol_metadata</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>The callback receives the new <code class="docutils literal notranslate"><span class="pre">DataType</span></code> instance and should update the protocol’s metadata representation (e.g., EPICS record fields like <code class="docutils literal notranslate"><span class="pre">EGU</span></code>, <code class="docutils literal notranslate"><span class="pre">HOPR</span></code>, <code class="docutils literal notranslate"><span class="pre">LOPR</span></code>).</p>
+<p>The callback receives the new <code class="docutils literal notranslate"><span class="pre">Meta</span></code> and should update the protocol’s metadata
+representation (e.g., EPICS record fields like <code class="docutils literal notranslate"><span class="pre">EGU</span></code>, <code class="docutils literal notranslate"><span class="pre">HOPR</span></code>, <code class="docutils literal notranslate"><span class="pre">LOPR</span></code>). Every field is
+optional, so read them with <code class="docutils literal notranslate"><span class="pre">.get()</span></code>.</p>
 </section>
 <section id="put">
 <h3>Put<a class="headerlink" href="#put" title="Link to this heading">#</a></h3>
@@ -763,7 +771,7 @@ came from.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-controllerapi">Working with ControllerAPI</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#on-update-callbacks">On Update Callbacks</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#update-datatype-callbacks">Update Datatype Callbacks</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#update-metadata-callbacks">Update Metadata Callbacks</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#put">Put</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sync-setpoint-callbacks">Sync Setpoint Callbacks</a></li>
 </ul>

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Dynamic FastCS drivers &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>Dynamic FastCS drivers &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../_static/documentation_options.js?v=c9609754"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -506,7 +506,8 @@ API, allowing FastCS to run these concurrently to reduce start times.</p>
 statically defined <code class="docutils literal notranslate"><span class="pre">Attributes</span></code> and creation of sub controllers in <code class="docutils literal notranslate"><span class="pre">__init__</span></code>. Then
 implement an <code class="docutils literal notranslate"><span class="pre">initialise</span></code> method to create these dynamically instead.</p>
 <p>Create a pydantic model to validate the response from the device</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">ConfigDict</span><span class="p">,</span> <span class="n">ValidationError</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.launch</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastCS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.transports.epics.ca</span><span class="w"> </span><span class="kn">import</span> <span class="n">EpicsCATransport</span>
 
@@ -519,18 +520,18 @@ implement an <code class="docutils literal notranslate"><span class="pre">initia
     <span class="n">access_mode</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="s2">&quot;rw&quot;</span><span class="p">]</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">fastcs_datatype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataType</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fastcs_datatype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">type</span><span class="p">[</span><span class="n">DType</span><span class="p">]:</span>
         <span class="k">match</span> <span class="bp">self</span><span class="o">.</span><span class="n">type</span><span class="p">:</span>
             <span class="k">case</span> <span class="s2">&quot;bool&quot;</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">Bool</span><span class="p">()</span>
+                <span class="k">return</span> <span class="nb">bool</span>
             <span class="k">case</span> <span class="s2">&quot;int&quot;</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">Int</span><span class="p">()</span>
 </pre></div>
 </div>
 <p>Create a function to parse the dictionary, validate the entries against the model and
 create <code class="docutils literal notranslate"><span class="pre">Attributes</span></code>.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>            <span class="k">case</span> <span class="s2">&quot;str&quot;</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">String</span><span class="p">()</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                <span class="k">return</span> <span class="nb">float</span>
+            <span class="k">case</span> <span class="s2">&quot;str&quot;</span><span class="p">:</span>
+                <span class="k">return</span> <span class="nb">str</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">create_attributes</span><span class="p">(</span><span class="n">parameters</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Attribute</span><span class="p">]:</span>
@@ -547,12 +548,12 @@ create <code class="docutils literal notranslate"><span class="pre">Attributes</
         <span class="n">io_ref</span> <span class="o">=</span> <span class="n">TemperatureControllerAttributeIORef</span><span class="p">(</span><span class="n">parameter</span><span class="o">.</span><span class="n">command</span><span class="p">)</span>
         <span class="k">match</span> <span class="n">parameter</span><span class="o">.</span><span class="n">access_mode</span><span class="p">:</span>
             <span class="k">case</span> <span class="s2">&quot;r&quot;</span><span class="p">:</span>
-                <span class="n">attributes</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">parameter</span><span class="o">.</span><span class="n">fastcs_datatype</span><span class="p">,</span> <span class="n">io_ref</span><span class="o">=</span><span class="n">io_ref</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Update the controllers to not define attributes statically and implement initialise
 methods to create these attributes dynamically.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>        <span class="n">command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">attr</span><span class="o">.</span><span class="n">io_ref</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">attr</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">attr</span><span class="o">.</span><span class="n">io_ref</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">attr</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
         <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span><span class="o">.</span><span class="n">send_command</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">&quot;</span><span class="p">)</span>
 
 
@@ -592,7 +593,6 @@ methods to create these attributes dynamically.</p>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">attribute</span> <span class="ow">in</span> <span class="n">create_attributes</span><span class="p">(</span><span class="n">api</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">add_attribute</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">attribute</span><span class="p">)</span>
 
-        <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">ramp_parameters</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ramps_api</span><span class="p">):</span>
 </pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">suffix</span></code> field should also be removed from <code class="docutils literal notranslate"><span class="pre">TemperatureController</span></code> and
@@ -603,7 +603,8 @@ demonstrate validation of introspected Attributes.</p>
 <p>The full code is as follows</p>
 <div class="dropdown hint admonition">
 <p class="admonition-title">Code</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">builtins</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">KW_ONLY</span><span class="p">,</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypeVar</span>
 
@@ -619,7 +620,7 @@ demonstrate validation of introspected Attributes.</p>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.connections</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPConnection</span><span class="p">,</span> <span class="n">IPConnectionSettings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Controller</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bool</span><span class="p">,</span> <span class="n">DataType</span><span class="p">,</span> <span class="n">Float</span><span class="p">,</span> <span class="n">Int</span><span class="p">,</span> <span class="n">String</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.launch</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastCS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.transports.epics.ca</span><span class="w"> </span><span class="kn">import</span> <span class="n">EpicsCATransport</span>
 
@@ -632,16 +633,16 @@ demonstrate validation of introspected Attributes.</p>
     <span class="n">access_mode</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="s2">&quot;rw&quot;</span><span class="p">]</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">fastcs_datatype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataType</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fastcs_datatype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">type</span><span class="p">[</span><span class="n">DType</span><span class="p">]:</span>
         <span class="k">match</span> <span class="bp">self</span><span class="o">.</span><span class="n">type</span><span class="p">:</span>
             <span class="k">case</span> <span class="s2">&quot;bool&quot;</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">Bool</span><span class="p">()</span>
+                <span class="k">return</span> <span class="nb">bool</span>
             <span class="k">case</span> <span class="s2">&quot;int&quot;</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">Int</span><span class="p">()</span>
+                <span class="k">return</span> <span class="nb">int</span>
             <span class="k">case</span> <span class="s2">&quot;float&quot;</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">Float</span><span class="p">()</span>
+                <span class="k">return</span> <span class="nb">float</span>
             <span class="k">case</span> <span class="s2">&quot;str&quot;</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">String</span><span class="p">()</span>
+                <span class="k">return</span> <span class="nb">str</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">create_attributes</span><span class="p">(</span><span class="n">parameters</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Attribute</span><span class="p">]:</span>

@@ -13,14 +13,10 @@
         :template: custom-module-template.rst
         :recursive:
     
-        bool
-        datatype
-        enum
-        float
-        int
-        string
-        table
-        waveform
+        limits
+        meta
+        types
+        validation
     
     
 

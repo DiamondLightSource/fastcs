@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fastcs.attributes.attribute &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>fastcs.attributes.attribute &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../../../_static/documentation_options.js?v=c9609754"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -450,11 +450,21 @@
                   
   <h1>Source code for fastcs.attributes.attribute</h1><div class="highlight"><pre>
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">Literal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes.attribute_io_ref</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttributeIORefT</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataType</span><span class="p">,</span> <span class="n">DType</span><span class="p">,</span> <span class="n">DType_T</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DType_T</span><span class="p">,</span>
+    <span class="n">Meta</span><span class="p">,</span>
+    <span class="n">Table</span><span class="p">,</span>
+    <span class="n">default_value</span><span class="p">,</span>
+    <span class="n">is_table</span><span class="p">,</span>
+    <span class="n">resolve_datatype</span><span class="p">,</span>
+    <span class="n">validate_meta</span><span class="p">,</span>
+    <span class="n">validate_value</span><span class="p">,</span>
+    <span class="n">values_equal</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.tracer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tracer</span>
 
 <span class="n">AttributeAccessMode</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">,</span> <span class="s2">&quot;rw&quot;</span><span class="p">]</span>
@@ -466,29 +476,35 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Base FastCS attribute.</span>
 
 <span class="sd">    Instances of this class added to a ``Controller`` will be used by the FastCS class.</span>
+
+<span class="sd">    An attribute&#39;s datatype is a python type - ``float``, an `enum.Enum`</span>
+<span class="sd">    subclass, ``Array1D[np.int32]`` - and everything else that describes it</span>
+<span class="sd">    (precision, units, limits, shape) is metadata, held as a `Meta` typed dict</span>
+<span class="sd">    on ``attr.meta``.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span>
+        <span class="n">datatype</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
         <span class="n">io_ref</span><span class="p">:</span> <span class="n">AttributeIORefT</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">group</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">meta</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
 
-        <span class="k">assert</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">DType</span><span class="p">),</span> <span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;Attr type must be one of </span><span class="si">{</span><span class="n">DType</span><span class="si">}</span><span class="s2">, received type </span><span class="si">{</span><span class="n">datatype</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">&quot;</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_io_ref</span> <span class="o">=</span> <span class="n">io_ref</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]</span> <span class="o">=</span> <span class="n">datatype</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_group</span> <span class="o">=</span> <span class="n">group</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">description</span> <span class="o">=</span> <span class="n">description</span>
+        <span class="n">dtype</span><span class="p">,</span> <span class="n">element_type</span> <span class="o">=</span> <span class="n">resolve_datatype</span><span class="p">(</span><span class="n">datatype</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="p">:</span> <span class="n">Meta</span> <span class="o">=</span> <span class="n">_resolve_meta</span><span class="p">(</span><span class="n">datatype</span><span class="p">,</span> <span class="n">element_type</span><span class="p">,</span> <span class="n">meta</span><span class="p">)</span>
+        <span class="c1"># The constructor overloads tie ``datatype`` to ``DType_T``, which</span>
+        <span class="c1"># ``resolve_datatype``&#39;s ``type[DType]`` return can&#39;t express.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="nb">type</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span> <span class="n">dtype</span><span class="p">)</span>
 
-        <span class="c1"># A callback to use when setting the datatype to a different value, for example</span>
-        <span class="c1"># changing the units on an int.</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_update_datatype_callbacks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]],</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">validate_meta</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_io_ref</span> <span class="o">=</span> <span class="n">io_ref</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="kc">True</span>
+
+        <span class="c1"># A callback to use when setting the metadata to a different value, for</span>
+        <span class="c1"># example changing the units on an int.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_meta_callbacks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="n">Meta</span><span class="p">],</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
 
         <span class="c1"># Path and name to be filled in by Controller it is bound to</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_name</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
@@ -504,16 +520,22 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_io_ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">datatype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dtype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The python type this attribute holds.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">dtype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span><span class="o">.</span><span class="n">dtype</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">meta</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Meta</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Everything known about this attribute beyond its python type.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">description</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;description&quot;</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">group</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_group</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;group&quot;</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -533,19 +555,68 @@
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;The access mode of this attribute.&quot;&quot;&quot;</span>
         <span class="o">...</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_update_datatype_callback</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">callback</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">]],</span> <span class="kc">None</span><span class="p">]</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_update_datatype_callbacks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">callback</span><span class="p">)</span>
+<div class="viewcode-block" id="Attribute.validate">
+<a class="viewcode-back" href="../../../_api/fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute.validate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DType_T</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Coerce a value to this attribute&#39;s datatype and check its metadata.</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">update_datatype</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">datatype</span><span class="p">)):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;Attribute datatype must be of type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="sd">        Args:</span>
+<span class="sd">            value: The value to validate</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The validated value</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If the value cannot be coerced, or breaks the metadata</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">validate_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Attribute.equal">
+<a class="viewcode-back" href="../../../_api/fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute.equal">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">equal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value1</span><span class="p">:</span> <span class="n">DType_T</span><span class="p">,</span> <span class="n">value2</span><span class="p">:</span> <span class="n">DType_T</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether two values of this attribute&#39;s datatype are equal.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">values_equal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="p">,</span> <span class="n">value1</span><span class="p">,</span> <span class="n">value2</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Attribute.default_value">
+<a class="viewcode-back" href="../../../_api/fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute.default_value">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">default_value</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DType_T</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The value this attribute holds before anything has set one.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">default_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_update_meta_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">callback</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Meta</span><span class="p">],</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_update_meta_callbacks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">callback</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Attribute.update_meta">
+<a class="viewcode-back" href="../../../_api/fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute.update_meta">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update_meta</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Replace this attribute&#39;s metadata, notifying anything serving it.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            meta: The new metadata, which must be valid for the datatype. Fields</span>
+<span class="sd">                set to None are dropped, as they are by the constructor</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            TypeError: If a field is not meaningful for the datatype</span>
+
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">meta</span> <span class="o">=</span> <span class="n">_drop_unset</span><span class="p">(</span><span class="n">meta</span><span class="p">)</span>
+        <span class="n">validate_meta</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="p">,</span> <span class="n">meta</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_name</span> <span class="ow">or</span> <span class="s2">&quot;attribute&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Table is mapped to np.ndarray, so check that meta update</span>
+        <span class="c1"># does not attempt to convert to an array</span>
+        <span class="k">if</span> <span class="n">is_table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="p">)</span> <span class="o">!=</span> <span class="n">is_table</span><span class="p">(</span><span class="n">meta</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                <span class="s2">&quot;update_meta cannot change an attribute between array and table&quot;</span>
             <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span> <span class="o">=</span> <span class="n">datatype</span>
-        <span class="k">for</span> <span class="n">callback</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_update_datatype_callbacks</span><span class="p">:</span>
-            <span class="n">callback</span><span class="p">(</span><span class="n">datatype</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_meta</span> <span class="o">=</span> <span class="n">meta</span>
+        <span class="k">for</span> <span class="n">callback</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_update_meta_callbacks</span><span class="p">:</span>
+            <span class="n">callback</span><span class="p">(</span><span class="n">meta</span><span class="p">)</span></div>
+
 
     <span class="k">def</span><span class="w"> </span><span class="nf">set_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_name</span><span class="p">:</span>
@@ -566,10 +637,48 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span>
         <span class="n">full_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_name</span> <span class="ow">or</span> <span class="kc">None</span>
-        <span class="n">datatype</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_datatype</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span>
+        <span class="n">dtype</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="o">.</span><span class="vm">__name__</span>
 
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">(name=</span><span class="si">{</span><span class="n">full_name</span><span class="si">}</span><span class="s2">, datatype=</span><span class="si">{</span><span class="n">datatype</span><span class="si">}</span><span class="s2">, io_ref=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_io_ref</span><span class="si">}</span><span class="s2">)&quot;</span></div>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">(name=</span><span class="si">{</span><span class="n">full_name</span><span class="si">}</span><span class="s2">, dtype=</span><span class="si">{</span><span class="n">dtype</span><span class="si">}</span><span class="s2">, io_ref=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_io_ref</span><span class="si">}</span><span class="s2">)&quot;</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_drop_unset</span><span class="p">(</span><span class="n">meta</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Meta</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;``meta`` without the fields set to None, which mean the field is not set.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">Meta</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">meta</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_resolve_meta</span><span class="p">(</span>
+    <span class="n">datatype</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">element_type</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Meta</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Fold what the datatype spelling implied into the metadata given.&quot;&quot;&quot;</span>
+    <span class="n">resolved</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">_drop_unset</span><span class="p">(</span><span class="n">meta</span><span class="p">))</span>
+
+    <span class="n">spelled_as_table</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">datatype</span><span class="p">,</span> <span class="nb">type</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">datatype</span><span class="p">,</span> <span class="n">Table</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">spelled_as_table</span> <span class="ow">and</span> <span class="s2">&quot;structured_dtype&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">resolved</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="s2">&quot;A Table attribute needs its columns - pass &quot;</span>
+            <span class="s2">&quot;structured_dtype=[(&#39;name&#39;, np.int32), ...]&quot;</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">spelled_as_table</span> <span class="ow">and</span> <span class="s2">&quot;structured_dtype&quot;</span> <span class="ow">in</span> <span class="n">resolved</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="s2">&quot;structured_dtype is only valid for a Table attribute; declare the &quot;</span>
+            <span class="s2">&quot;datatype as Table to use it&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">element_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># ``Array1D[np.int32]`` says the element type; an explicit array_dtype</span>
+        <span class="c1"># would be a second, possibly contradictory, source for it.</span>
+        <span class="k">if</span> <span class="s2">&quot;array_dtype&quot;</span> <span class="ow">in</span> <span class="n">resolved</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                <span class="s2">&quot;The element type is already given by the datatype subscript; &quot;</span>
+                <span class="s2">&quot;drop the array_dtype argument&quot;</span>
+            <span class="p">)</span>
+        <span class="n">resolved</span><span class="p">[</span><span class="s2">&quot;array_dtype&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">element_type</span>
+
+    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">Meta</span><span class="p">,</span> <span class="n">resolved</span><span class="p">)</span>
 </pre></div>
 
                 </article>

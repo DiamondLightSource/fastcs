@@ -1,0 +1,43 @@
+``fastcs.datatypes.meta``
+=========================
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+.. automodule:: fastcs.datatypes.meta
+    :members:
+
+    
+    
+    
+
+    
+    
+    .. rubric:: Members
+
+    .. autosummary::
+        :nosignatures:
+    
+        Array1DMeta
+        BoolMeta
+        CommonMeta
+        DEFAULT_ARRAY_SHAPE
+        DEFAULT_PRECISION
+        EnumMeta
+        FloatMeta
+        IntMeta
+        Meta
+        StrMeta
+        TableMeta
+        meta_fields
+    
+    

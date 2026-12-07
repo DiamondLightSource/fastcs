@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fastcs.transports.epics.ca.util &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>fastcs.transports.epics.ca.util &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../../../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../../../../../_static/documentation_options.js?v=c9609754"></script>
     <script src="../../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -450,21 +450,44 @@
                   
   <h1>Source code for fastcs.transports.epics.ca.util</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cast</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">softioc</span><span class="w"> </span><span class="kn">import</span> <span class="n">builder</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">softioc.pythonSoftIoc</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordWrapper</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrR</span><span class="p">,</span> <span class="n">AttrRW</span><span class="p">,</span> <span class="n">AttrW</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Attribute</span><span class="p">,</span> <span class="n">AttrR</span><span class="p">,</span> <span class="n">AttrRW</span><span class="p">,</span> <span class="n">AttrW</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ControllerAPI</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bool</span><span class="p">,</span> <span class="n">DataType</span><span class="p">,</span> <span class="n">DType_T</span><span class="p">,</span> <span class="n">Enum</span><span class="p">,</span> <span class="n">Float</span><span class="p">,</span> <span class="n">Int</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="n">Waveform</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DEFAULT_ARRAY_SHAPE</span><span class="p">,</span>
+    <span class="n">DEFAULT_PRECISION</span><span class="p">,</span>
+    <span class="n">DType_T</span><span class="p">,</span>
+    <span class="n">Meta</span><span class="p">,</span>
+    <span class="n">NumericLimits</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastCSError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.transports.epics.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_epics_pv_id</span>
 
 <span class="n">_CA_ID_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^[A-Za-z0-9_:-]+$&quot;</span><span class="p">)</span>
+
+<span class="c1"># The value that unsets each metadata-driven field on a record</span>
+<span class="n">_UNSET_FIELD_VALUES</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;EGU&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;PREC&quot;</span><span class="p">:</span> <span class="n">DEFAULT_PRECISION</span><span class="p">,</span>
+    <span class="s2">&quot;LOPR&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;HOPR&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="c1"># Equal drive limits turn clamping off</span>
+    <span class="s2">&quot;DRVL&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;DRVH&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="c1"># A limit with no severity never alarms</span>
+    <span class="s2">&quot;HHSV&quot;</span><span class="p">:</span> <span class="s2">&quot;NO_ALARM&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;LLSV&quot;</span><span class="p">:</span> <span class="s2">&quot;NO_ALARM&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;HSV&quot;</span><span class="p">:</span> <span class="s2">&quot;NO_ALARM&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;LSV&quot;</span><span class="p">:</span> <span class="s2">&quot;NO_ALARM&quot;</span><span class="p">,</span>
+<span class="p">}</span>
 
 
 <div class="viewcode-block" id="validate_ca_id">
@@ -504,183 +527,251 @@
 <span class="n">MBB_MAX_CHOICES</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">_MBB_FIELD_PREFIXES</span><span class="p">)</span>
 
 
-<span class="n">EPICS_ALLOWED_DATATYPES</span> <span class="o">=</span> <span class="p">(</span><span class="n">Bool</span><span class="p">,</span> <span class="n">Enum</span><span class="p">,</span> <span class="n">Float</span><span class="p">,</span> <span class="n">Int</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="n">Waveform</span><span class="p">)</span>
 <span class="n">DEFAULT_STRING_WAVEFORM_LENGTH</span> <span class="o">=</span> <span class="mi">256</span>
 
-<span class="n">DATATYPE_FIELD_TO_IN_RECORD_FIELD</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">&quot;prec&quot;</span><span class="p">:</span> <span class="s2">&quot;PREC&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;units&quot;</span><span class="p">:</span> <span class="s2">&quot;EGU&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;min_alarm&quot;</span><span class="p">:</span> <span class="s2">&quot;LOPR&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;max_alarm&quot;</span><span class="p">:</span> <span class="s2">&quot;HOPR&quot;</span><span class="p">,</span>
+
+<div class="viewcode-block" id="enum_names">
+<a class="viewcode-back" href="../../../../../_api/fastcs.transports.epics.ca.util.html#fastcs.transports.epics.ca.util.enum_names">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">enum_names</span><span class="p">(</span><span class="n">dtype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The names of an enum&#39;s members, in declaration order.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">member</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">member</span> <span class="ow">in</span> <span class="n">dtype</span><span class="p">]</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_display_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The record fields for the range an attribute is displayed over.&quot;&quot;&quot;</span>
+    <span class="n">limits</span><span class="p">:</span> <span class="n">NumericLimits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;limits&quot;</span><span class="p">)</span>
+    <span class="n">display</span> <span class="o">=</span> <span class="n">limits</span><span class="o">.</span><span class="n">display</span> <span class="k">if</span> <span class="n">limits</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;LOPR&quot;</span><span class="p">:</span> <span class="n">display</span><span class="o">.</span><span class="n">low</span> <span class="k">if</span> <span class="n">display</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">&quot;HOPR&quot;</span><span class="p">:</span> <span class="n">display</span><span class="o">.</span><span class="n">high</span> <span class="k">if</span> <span class="n">display</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
+<span class="c1"># The drive limit for an endpoint the control range leaves open. A record only</span>
+<span class="c1"># clamps when DRVH &gt; DRVL, so both open is left unset (0/0, no clamping); with</span>
+<span class="c1"># only one open, a zero there would clamp writes to a bound the attribute does</span>
+<span class="c1"># not have. ao drive limits are doubles, longout ones 32-bit integers.</span>
+<span class="n">_OPEN_DRIVE_LIMITS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="nb">float</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">),</span>
+    <span class="nb">int</span><span class="p">:</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">)),</span>
 <span class="p">}</span>
 
-<span class="n">DATATYPE_FIELD_TO_OUT_RECORD_FIELD</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">&quot;prec&quot;</span><span class="p">:</span> <span class="s2">&quot;PREC&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;units&quot;</span><span class="p">:</span> <span class="s2">&quot;EGU&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;min&quot;</span><span class="p">:</span> <span class="s2">&quot;DRVL&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;max&quot;</span><span class="p">:</span> <span class="s2">&quot;DRVH&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;min_alarm&quot;</span><span class="p">:</span> <span class="s2">&quot;LOPR&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;max_alarm&quot;</span><span class="p">:</span> <span class="s2">&quot;HOPR&quot;</span><span class="p">,</span>
-<span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_control_limit_fields</span><span class="p">(</span><span class="n">dtype</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The record fields for the range an attribute may be driven to.&quot;&quot;&quot;</span>
+    <span class="n">limits</span><span class="p">:</span> <span class="n">NumericLimits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;limits&quot;</span><span class="p">)</span>
+    <span class="n">control</span> <span class="o">=</span> <span class="n">limits</span><span class="o">.</span><span class="n">control</span> <span class="k">if</span> <span class="n">limits</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">low</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">low</span> <span class="k">if</span> <span class="n">control</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">high</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">high</span> <span class="k">if</span> <span class="n">control</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">low</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">high</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;DRVL&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;DRVH&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+
+    <span class="n">open_low</span><span class="p">,</span> <span class="n">open_high</span> <span class="o">=</span> <span class="n">_OPEN_DRIVE_LIMITS</span><span class="p">[</span><span class="n">dtype</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;DRVL&quot;</span><span class="p">:</span> <span class="n">open_low</span> <span class="k">if</span> <span class="n">low</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">low</span><span class="p">,</span>
+        <span class="s2">&quot;DRVH&quot;</span><span class="p">:</span> <span class="n">open_high</span> <span class="k">if</span> <span class="n">high</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">high</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_alarm_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The record fields that raise an alarm when the value leaves a range.</span>
+
+<span class="sd">    Only the limits that are set are returned, each with its severity - an EPICS</span>
+<span class="sd">    limit with no severity never alarms.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">limits</span><span class="p">:</span> <span class="n">NumericLimits</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;limits&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">limits</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+
+    <span class="n">fields</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">limit</span><span class="p">,</span> <span class="n">severity_field</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">severity</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s2">&quot;HIHI&quot;</span><span class="p">,</span> <span class="s2">&quot;HHSV&quot;</span><span class="p">,</span> <span class="n">limits</span><span class="o">.</span><span class="n">alarm</span><span class="o">.</span><span class="n">high</span><span class="p">,</span> <span class="s2">&quot;MAJOR&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;LOLO&quot;</span><span class="p">,</span> <span class="s2">&quot;LLSV&quot;</span><span class="p">,</span> <span class="n">limits</span><span class="o">.</span><span class="n">alarm</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="s2">&quot;MAJOR&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;HIGH&quot;</span><span class="p">,</span> <span class="s2">&quot;HSV&quot;</span><span class="p">,</span> <span class="n">limits</span><span class="o">.</span><span class="n">warning</span><span class="o">.</span><span class="n">high</span><span class="p">,</span> <span class="s2">&quot;MINOR&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;LOW&quot;</span><span class="p">,</span> <span class="s2">&quot;LSV&quot;</span><span class="p">,</span> <span class="n">limits</span><span class="o">.</span><span class="n">warning</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="s2">&quot;MINOR&quot;</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">fields</span><span class="p">[</span><span class="n">limit</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+            <span class="n">fields</span><span class="p">[</span><span class="n">severity_field</span><span class="p">]</span> <span class="o">=</span> <span class="n">severity</span>
+
+    <span class="k">return</span> <span class="n">fields</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_string_length</span><span class="p">(</span><span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;length&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DEFAULT_STRING_WAVEFORM_LENGTH</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_array_length</span><span class="p">(</span><span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;shape&quot;</span><span class="p">,</span> <span class="n">DEFAULT_ARRAY_SHAPE</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_make_in_record</span><span class="p">(</span><span class="n">pv</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">attribute</span><span class="p">:</span> <span class="n">AttrR</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RecordWrapper</span><span class="p">:</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">meta</span>
+    <span class="n">dtype</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span>
     <span class="n">common_fields</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">&quot;DESC&quot;</span><span class="p">:</span> <span class="n">attribute</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
-        <span class="s2">&quot;initial_value&quot;</span><span class="p">:</span> <span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span> <span class="n">attribute</span><span class="o">.</span><span class="n">get</span><span class="p">()),</span>
+        <span class="s2">&quot;initial_value&quot;</span><span class="p">:</span> <span class="n">cast_to_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="p">,</span> <span class="n">attribute</span><span class="o">.</span><span class="n">get</span><span class="p">()),</span>
     <span class="p">}</span>
 
-    <span class="k">match</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">:</span>
-        <span class="k">case</span> <span class="n">Bool</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">boolIn</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">ZNAM</span><span class="o">=</span><span class="s2">&quot;False&quot;</span><span class="p">,</span> <span class="n">ONAM</span><span class="o">=</span><span class="s2">&quot;True&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
-        <span class="k">case</span> <span class="n">Int</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longIn</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span>
-                <span class="n">LOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">min_alarm</span><span class="p">,</span>
-                <span class="n">HOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">max_alarm</span><span class="p">,</span>
-                <span class="n">EGU</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">units</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">case</span> <span class="n">Float</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">aIn</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span>
-                <span class="n">LOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">min_alarm</span><span class="p">,</span>
-                <span class="n">HOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">max_alarm</span><span class="p">,</span>
-                <span class="n">EGU</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">units</span><span class="p">,</span>
-                <span class="n">PREC</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">prec</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">case</span> <span class="n">String</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longStringIn</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span>
-                <span class="n">length</span><span class="o">=</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">length</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">length</span>
-                <span class="k">else</span> <span class="n">DEFAULT_STRING_WAVEFORM_LENGTH</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">case</span> <span class="n">Enum</span><span class="p">():</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">members</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
-                <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longStringIn</span><span class="p">(</span>
-                    <span class="n">pv</span><span class="p">,</span>
-                    <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">common_fields</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">create_state_keys</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">))</span>
-                <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">mbbIn</span><span class="p">(</span>
-                    <span class="n">pv</span><span class="p">,</span>
-                    <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-                <span class="p">)</span>
-        <span class="k">case</span> <span class="n">Waveform</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">WaveformIn</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="o">**</span><span class="n">common_fields</span>
-            <span class="p">)</span>
-        <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">FastCSError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;EPICS unsupported datatype on </span><span class="si">{</span><span class="n">attribute</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="si">}</span><span class="s2">&quot;</span>
-            <span class="p">)</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">boolIn</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">ZNAM</span><span class="o">=</span><span class="s2">&quot;False&quot;</span><span class="p">,</span> <span class="n">ONAM</span><span class="o">=</span><span class="s2">&quot;True&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longIn</span><span class="p">(</span>
+            <span class="n">pv</span><span class="p">,</span>
+            <span class="n">EGU</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;units&quot;</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_display_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_alarm_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">float</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">aIn</span><span class="p">(</span>
+            <span class="n">pv</span><span class="p">,</span>
+            <span class="n">EGU</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;units&quot;</span><span class="p">),</span>
+            <span class="n">PREC</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;precision&quot;</span><span class="p">,</span> <span class="n">DEFAULT_PRECISION</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_display_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_alarm_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longStringIn</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">_string_length</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">enum_names</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longStringIn</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">common_fields</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">create_state_keys</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">mbbIn</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">WaveformIn</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">_array_length</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">FastCSError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;EPICS unsupported datatype on </span><span class="si">{</span><span class="n">attribute</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">dtype</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">datatype_updater</span><span class="p">(</span><span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">):</span>
-        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">asdict</span><span class="p">(</span><span class="n">datatype</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">DATATYPE_FIELD_TO_IN_RECORD_FIELD</span><span class="p">:</span>
-                <span class="n">record</span><span class="o">.</span><span class="n">set_field</span><span class="p">(</span><span class="n">DATATYPE_FIELD_TO_IN_RECORD_FIELD</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">value</span><span class="p">)</span>
-
-    <span class="n">attribute</span><span class="o">.</span><span class="n">add_update_datatype_callback</span><span class="p">(</span><span class="n">datatype_updater</span><span class="p">)</span>
+    <span class="n">_mirror_meta_onto_record</span><span class="p">(</span><span class="n">attribute</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">_in_record_fields</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">record</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_make_out_record</span><span class="p">(</span><span class="n">pv</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">attribute</span><span class="p">:</span> <span class="n">AttrW</span><span class="p">,</span> <span class="n">on_update</span><span class="p">:</span> <span class="n">Callable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RecordWrapper</span><span class="p">:</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">meta</span>
+    <span class="n">dtype</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span>
     <span class="n">common_fields</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">&quot;DESC&quot;</span><span class="p">:</span> <span class="n">attribute</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
         <span class="s2">&quot;initial_value&quot;</span><span class="p">:</span> <span class="n">cast_to_epics_type</span><span class="p">(</span>
-            <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">,</span>
+            <span class="n">attribute</span><span class="p">,</span>
             <span class="n">attribute</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">attribute</span><span class="p">,</span> <span class="n">AttrRW</span><span class="p">)</span>
-            <span class="k">else</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">initial_value</span><span class="p">,</span>
+            <span class="k">else</span> <span class="n">attribute</span><span class="o">.</span><span class="n">default_value</span><span class="p">(),</span>
         <span class="p">),</span>
         <span class="s2">&quot;on_update&quot;</span><span class="p">:</span> <span class="n">on_update</span><span class="p">,</span>
         <span class="s2">&quot;always_update&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
         <span class="s2">&quot;blocking&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
     <span class="p">}</span>
 
-    <span class="k">match</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">:</span>
-        <span class="k">case</span> <span class="n">Bool</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">boolOut</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">ZNAM</span><span class="o">=</span><span class="s2">&quot;False&quot;</span><span class="p">,</span> <span class="n">ONAM</span><span class="o">=</span><span class="s2">&quot;True&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
-        <span class="k">case</span> <span class="n">Int</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longOut</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span>
-                <span class="n">LOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">min_alarm</span><span class="p">,</span>
-                <span class="n">HOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">max_alarm</span><span class="p">,</span>
-                <span class="n">EGU</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">units</span><span class="p">,</span>
-                <span class="n">DRVL</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">min</span><span class="p">,</span>
-                <span class="n">DRVH</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">max</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">case</span> <span class="n">Float</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">aOut</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span>
-                <span class="n">LOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">min_alarm</span><span class="p">,</span>
-                <span class="n">HOPR</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">max_alarm</span><span class="p">,</span>
-                <span class="n">EGU</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">units</span><span class="p">,</span>
-                <span class="n">PREC</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">prec</span><span class="p">,</span>
-                <span class="n">DRVL</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">min</span><span class="p">,</span>
-                <span class="n">DRVH</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">max</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">case</span> <span class="n">String</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">boolOut</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">ZNAM</span><span class="o">=</span><span class="s2">&quot;False&quot;</span><span class="p">,</span> <span class="n">ONAM</span><span class="o">=</span><span class="s2">&quot;True&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longOut</span><span class="p">(</span>
+            <span class="n">pv</span><span class="p">,</span>
+            <span class="n">EGU</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;units&quot;</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_display_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_control_limit_fields</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_alarm_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">float</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">aOut</span><span class="p">(</span>
+            <span class="n">pv</span><span class="p">,</span>
+            <span class="n">EGU</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;units&quot;</span><span class="p">),</span>
+            <span class="n">PREC</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;precision&quot;</span><span class="p">,</span> <span class="n">DEFAULT_PRECISION</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_display_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_control_limit_fields</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_alarm_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longStringOut</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">_string_length</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">):</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="n">enum_names</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
+
+            <span class="k">def</span><span class="w"> </span><span class="nf">_verify_in_names</span><span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">names</span>
+
             <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longStringOut</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span>
-                <span class="n">length</span><span class="o">=</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">length</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">length</span>
-                <span class="k">else</span> <span class="n">DEFAULT_STRING_WAVEFORM_LENGTH</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
+                <span class="n">pv</span><span class="p">,</span> <span class="n">validate</span><span class="o">=</span><span class="n">_verify_in_names</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span>
             <span class="p">)</span>
-        <span class="k">case</span> <span class="n">Enum</span><span class="p">():</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">members</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
-                <span class="n">datatype</span><span class="p">:</span> <span class="n">Enum</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">common_fields</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">create_state_keys</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">mbbOut</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">WaveformOut</span><span class="p">(</span><span class="n">pv</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">_array_length</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span> <span class="o">**</span><span class="n">common_fields</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">FastCSError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;EPICS unsupported datatype on </span><span class="si">{</span><span class="n">attribute</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">dtype</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
-                <span class="k">def</span><span class="w"> </span><span class="nf">_verify_in_datatype</span><span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-                    <span class="k">return</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">datatype</span><span class="o">.</span><span class="n">names</span>
-
-                <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">longStringOut</span><span class="p">(</span>
-                    <span class="n">pv</span><span class="p">,</span>
-                    <span class="n">validate</span><span class="o">=</span><span class="n">_verify_in_datatype</span><span class="p">,</span>
-                    <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-                <span class="p">)</span>
-
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">common_fields</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">create_state_keys</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="p">))</span>
-                <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">mbbOut</span><span class="p">(</span>
-                    <span class="n">pv</span><span class="p">,</span>
-                    <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-                <span class="p">)</span>
-        <span class="k">case</span> <span class="n">Waveform</span><span class="p">():</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">WaveformOut</span><span class="p">(</span>
-                <span class="n">pv</span><span class="p">,</span>
-                <span class="n">length</span><span class="o">=</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-                <span class="o">**</span><span class="n">common_fields</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">FastCSError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;EPICS unsupported datatype on </span><span class="si">{</span><span class="n">attribute</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">attribute</span><span class="o">.</span><span class="n">datatype</span><span class="si">}</span><span class="s2">&quot;</span>
-            <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">datatype_updater</span><span class="p">(</span><span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">):</span>
-        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">asdict</span><span class="p">(</span><span class="n">datatype</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">DATATYPE_FIELD_TO_OUT_RECORD_FIELD</span><span class="p">:</span>
-                <span class="n">record</span><span class="o">.</span><span class="n">set_field</span><span class="p">(</span><span class="n">DATATYPE_FIELD_TO_OUT_RECORD_FIELD</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">value</span><span class="p">)</span>
-
-    <span class="n">attribute</span><span class="o">.</span><span class="n">add_update_datatype_callback</span><span class="p">(</span><span class="n">datatype_updater</span><span class="p">)</span>
+    <span class="n">_mirror_meta_onto_record</span><span class="p">(</span><span class="n">attribute</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">_out_record_fields</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">record</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_in_record_fields</span><span class="p">(</span><span class="n">dtype</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The metadata-driven fields of an in record, None for each one left unset.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{}</span>
+
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;EGU&quot;</span><span class="p">:</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;units&quot;</span><span class="p">),</span>
+        <span class="o">**</span><span class="n">_display_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+        <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">&quot;HHSV&quot;</span><span class="p">,</span> <span class="s2">&quot;LLSV&quot;</span><span class="p">,</span> <span class="s2">&quot;HSV&quot;</span><span class="p">,</span> <span class="s2">&quot;LSV&quot;</span><span class="p">)),</span>
+        <span class="o">**</span><span class="n">_alarm_limit_fields</span><span class="p">(</span><span class="n">meta</span><span class="p">),</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">float</span><span class="p">:</span>  <span class="c1"># long records have no PREC field</span>
+        <span class="n">fields</span><span class="p">[</span><span class="s2">&quot;PREC&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;precision&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">fields</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_out_record_fields</span><span class="p">(</span><span class="n">dtype</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The metadata-driven fields of an out record, None for each one left unset.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{}</span>
+
+    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">_in_record_fields</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">meta</span><span class="p">),</span> <span class="o">**</span><span class="n">_control_limit_fields</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">meta</span><span class="p">)}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_with_unset_values</span><span class="p">(</span><span class="n">fields</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;fields with each one left unset (None) given the value that unsets it.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="n">field</span><span class="p">:</span> <span class="n">_UNSET_FIELD_VALUES</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">value</span>
+        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mirror_meta_onto_record</span><span class="p">(</span>
+    <span class="n">attribute</span><span class="p">:</span> <span class="n">Attribute</span><span class="p">,</span>
+    <span class="n">record</span><span class="p">:</span> <span class="n">RecordWrapper</span><span class="p">,</span>
+    <span class="n">fields_from_meta</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">type</span><span class="p">,</span> <span class="n">Meta</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Push later metadata changes (e.g., new units) onto the record.</span>
+
+<span class="sd">    `Attribute.update_meta` replaces the whole metadata, so a field the new</span>
+<span class="sd">    metadata leaves out is unset on the record rather than left at its old value.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">meta_updater</span><span class="p">(</span><span class="n">meta</span><span class="p">:</span> <span class="n">Meta</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="n">_with_unset_values</span><span class="p">(</span><span class="n">fields_from_meta</span><span class="p">(</span><span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">meta</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">record</span><span class="o">.</span><span class="n">set_field</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
+    <span class="n">attribute</span><span class="o">.</span><span class="n">add_update_meta_callback</span><span class="p">(</span><span class="n">meta_updater</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="create_state_keys">
 <a class="viewcode-back" href="../../../../../_api/fastcs.transports.epics.ca.util.html#fastcs.transports.epics.ca.util.create_state_keys">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">create_state_keys</span><span class="p">(</span><span class="n">datatype</span><span class="p">:</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_state_keys</span><span class="p">(</span><span class="n">dtype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Creates a dictionary of state field keys to names&quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span>
         <span class="nb">zip</span><span class="p">(</span>
             <span class="n">MBB_STATE_FIELDS</span><span class="p">,</span>
-            <span class="n">datatype</span><span class="o">.</span><span class="n">names</span><span class="p">,</span>
+            <span class="n">enum_names</span><span class="p">(</span><span class="n">dtype</span><span class="p">),</span>
             <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="p">)</span></div>
@@ -689,52 +780,48 @@
 
 <div class="viewcode-block" id="cast_from_epics_type">
 <a class="viewcode-back" href="../../../../../_api/fastcs.transports.epics.ca.util.html#fastcs.transports.epics.ca.util.cast_from_epics_type">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">cast_from_epics_type</span><span class="p">(</span><span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DType_T</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Casts from an EPICS datatype to a FastCS datatype.&quot;&quot;&quot;</span>
-    <span class="k">match</span> <span class="n">datatype</span><span class="p">:</span>
-        <span class="k">case</span> <span class="n">Bool</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="k">return</span> <span class="kc">False</span>
-            <span class="k">elif</span> <span class="n">value</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="k">return</span> <span class="kc">True</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Invalid bool value from EPICS record </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="k">case</span> <span class="n">Enum</span><span class="p">():</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">members</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
-                <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">),</span> <span class="s2">&quot;Got non-integer value for Enum&quot;</span>
-                <span class="k">return</span> <span class="n">datatype</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">members</span><span class="p">[</span><span class="n">value</span><span class="p">])</span>
-            <span class="k">else</span><span class="p">:</span>  <span class="c1"># enum backed by string record</span>
-                <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">),</span> <span class="s2">&quot;Got non-string value for long Enum&quot;</span>
-                <span class="c1"># python typing can&#39;t narrow the nested generic enum_cls</span>
-                <span class="k">assert</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">enum_cls</span><span class="p">,</span> <span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">),</span> <span class="s2">&quot;Invalid Enum.enum_cls&quot;</span>
-                <span class="n">enum_member</span> <span class="o">=</span> <span class="n">datatype</span><span class="o">.</span><span class="n">enum_cls</span><span class="p">[</span><span class="n">value</span><span class="p">]</span>
-                <span class="k">return</span> <span class="n">datatype</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">enum_member</span><span class="p">)</span>
-        <span class="k">case</span> <span class="n">datatype</span> <span class="k">if</span> <span class="nb">issubclass</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">datatype</span><span class="p">),</span> <span class="n">EPICS_ALLOWED_DATATYPES</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">datatype</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>  <span class="c1"># type: ignore</span>
-        <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported datatype </span><span class="si">{</span><span class="n">datatype</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+<span class="k">def</span><span class="w"> </span><span class="nf">cast_from_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="p">:</span> <span class="n">Attribute</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DType_T</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Casts from an EPICS value to an attribute&#39;s datatype.&quot;&quot;&quot;</span>
+    <span class="n">dtype</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span>
+
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">dtype</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">value</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">dtype</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Invalid bool value from EPICS record </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">enum_names</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
+            <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">),</span> <span class="s2">&quot;Got non-integer value for Enum&quot;</span>
+            <span class="k">return</span> <span class="n">attribute</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">dtype</span><span class="p">)[</span><span class="n">value</span><span class="p">])</span>
+        <span class="c1"># enum backed by string record</span>
+        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">),</span> <span class="s2">&quot;Got non-string value for long Enum&quot;</span>
+        <span class="k">return</span> <span class="n">attribute</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">dtype</span><span class="p">[</span><span class="n">value</span><span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">attribute</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="cast_to_epics_type">
 <a class="viewcode-back" href="../../../../../_api/fastcs.transports.epics.ca.util.html#fastcs.transports.epics.ca.util.cast_to_epics_type">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">cast_to_epics_type</span><span class="p">(</span><span class="n">datatype</span><span class="p">:</span> <span class="n">DataType</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="n">DType_T</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Casts from an attribute&#39;s datatype to an EPICS datatype.&quot;&quot;&quot;</span>
-    <span class="k">match</span> <span class="n">datatype</span><span class="p">:</span>
-        <span class="k">case</span> <span class="n">Enum</span><span class="p">():</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">members</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">datatype</span><span class="o">.</span><span class="n">index_of</span><span class="p">(</span><span class="n">datatype</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
-            <span class="k">else</span><span class="p">:</span>  <span class="c1"># enum backed by string record</span>
-                <span class="k">return</span> <span class="n">datatype</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
-        <span class="k">case</span> <span class="n">String</span><span class="p">()</span> <span class="k">as</span> <span class="n">string</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">string</span><span class="o">.</span><span class="n">length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">value</span><span class="p">[:</span> <span class="n">string</span><span class="o">.</span><span class="n">length</span><span class="p">]</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">value</span><span class="p">[:</span><span class="n">DEFAULT_STRING_WAVEFORM_LENGTH</span><span class="p">]</span>
-        <span class="k">case</span> <span class="n">datatype</span> <span class="k">if</span> <span class="nb">issubclass</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">datatype</span><span class="p">),</span> <span class="n">EPICS_ALLOWED_DATATYPES</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">value</span>
-        <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported datatype </span><span class="si">{</span><span class="n">datatype</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+<span class="k">def</span><span class="w"> </span><span class="nf">cast_to_epics_type</span><span class="p">(</span><span class="n">attribute</span><span class="p">:</span> <span class="n">Attribute</span><span class="p">[</span><span class="n">DType_T</span><span class="p">],</span> <span class="n">value</span><span class="p">:</span> <span class="n">DType_T</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Casts from an attribute&#39;s value to an EPICS value.&quot;&quot;&quot;</span>
+    <span class="n">dtype</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">dtype</span>
+
+    <span class="k">if</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">):</span>
+        <span class="n">member</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">,</span> <span class="n">attribute</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">enum_names</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="n">MBB_MAX_CHOICES</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">member</span><span class="p">)</span>
+        <span class="c1"># enum backed by string record</span>
+        <span class="k">return</span> <span class="n">member</span><span class="o">.</span><span class="n">name</span>
+
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="n">attribute</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;length&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DEFAULT_STRING_WAVEFORM_LENGTH</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)[:</span><span class="n">length</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">value</span></div>
 
 </pre></div>
 

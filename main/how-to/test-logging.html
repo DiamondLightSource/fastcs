@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Testing Log Output &#8212; fastcs 0.14.5.dev6+g1f0bfa8e7 documentation</title>
+    <title>Testing Log Output &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../_static/documentation_options.js?v=53ac85d1"></script>
+    <script src="../_static/documentation_options.js?v=c9609754"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -66,7 +66,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Update Attribute Values from a Device" href="update-attributes-from-device.html" />
-    <link rel="prev" title="Work with Table and Waveform Data" href="table-waveform-data.html" />
+    <link rel="prev" title="Work with Table and Array Data" href="table-waveform-data.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="main" />
@@ -409,7 +409,7 @@
 <li class="toctree-l1"><a class="reference internal" href="launch-framework.html">Use the Launch Framework for CLI Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="migrate-to-multi-controller.html">Migrate to Multi-Controller FastCS</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multiple-transports.html">Run Multiple Transports Simultaneously</a></li>
-<li class="toctree-l1"><a class="reference internal" href="table-waveform-data.html">Work with Table and Waveform Data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="table-waveform-data.html">Work with Table and Array Data</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Testing Log Output</a></li>
 <li class="toctree-l1"><a class="reference internal" href="update-attributes-from-device.html">Update Attribute Values from a Device</a></li>
 <li class="toctree-l1"><a class="reference internal" href="wait-methods.html">Synchronize Operations with Wait Methods</a></li>
@@ -503,7 +503,7 @@ attribute</p></li>
 similar. After the code runs, assert against <code class="docutils literal notranslate"><span class="pre">loguru_caplog.text</span></code>:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">asyncio</span>
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_attr_r_update_logs_validation_error</span><span class="p">(</span><span class="n">loguru_caplog</span><span class="p">):</span>
-    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Int</span><span class="p">())</span>
+    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
 
     <span class="k">with</span> <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
         <span class="k">await</span> <span class="n">attr</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="s2">&quot;not_an_int&quot;</span><span class="p">)</span>
@@ -514,7 +514,7 @@ similar. After the code runs, assert against <code class="docutils literal notra
 <p>The same pattern applies when a callback raises:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">asyncio</span>
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_attr_r_update_logs_callback_failure</span><span class="p">(</span><span class="n">loguru_caplog</span><span class="p">):</span>
-    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Int</span><span class="p">())</span>
+    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">failing_callback</span><span class="p">(</span><span class="n">_value</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;callback failed&quot;</span><span class="p">)</span>
@@ -537,7 +537,7 @@ level, so no extra setup is needed beyond enabling tracing on the object under t
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">asyncio</span>
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_attr_r_update_trace_logs_when_tracing_enabled</span><span class="p">(</span><span class="n">loguru_caplog</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;log_event emits &#39;Attribute set&#39; and &#39;Value validated&#39; when tracing is on.&quot;&quot;&quot;</span>
-    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Int</span><span class="p">())</span>
+    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
     <span class="n">attr</span><span class="o">.</span><span class="n">enable_tracing</span><span class="p">()</span>
 
     <span class="k">await</span> <span class="n">attr</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
@@ -550,7 +550,7 @@ level, so no extra setup is needed beyond enabling tracing on the object under t
 <p>You can also verify that messages are absent when tracing is not enabled:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">asyncio</span>
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_attr_r_update_no_trace_logs_when_tracing_disabled</span><span class="p">(</span><span class="n">loguru_caplog</span><span class="p">):</span>
-    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Int</span><span class="p">())</span>
+    <span class="n">attr</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
 
     <span class="k">await</span> <span class="n">attr</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
 
@@ -578,7 +578,7 @@ level, so no extra setup is needed beyond enabling tracing on the object under t
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Work with Table and Waveform Data</p>
+        <p class="prev-next-title">Work with Table and Array Data</p>
       </div>
     </a>
     <a class="right-next"
