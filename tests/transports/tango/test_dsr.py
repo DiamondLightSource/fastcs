@@ -122,6 +122,15 @@ class TestTangoDevice:
             tango_context.write_attribute("ReadWriteInt", new)
         assert tango_context.read_attribute("ReadWriteInt").value == new
 
+    def test_read_write_mirrors_setpoint(
+        self, tango_controller_api: AssertableControllerAPI, tango_context
+    ):
+        attribute = tango_controller_api.attributes["read_write_int"]
+        assert isinstance(attribute, AttrRW)
+        # A setpoint changed by something other than a Tango write
+        asyncio.get_event_loop().run_until_complete(attribute.update_setpoint(5))
+        assert tango_context.read_attribute("ReadWriteInt").w_value == 5
+
     def test_read_write_float(
         self, tango_controller_api: AssertableControllerAPI, tango_context
     ):

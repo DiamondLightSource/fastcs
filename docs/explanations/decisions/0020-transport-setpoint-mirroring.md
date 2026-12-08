@@ -37,7 +37,9 @@ The attribute owns the setpoint, and transports mirror it.
 
 - `AttrW` gains `add_setpoint_callback()`, the setpoint-side counterpart of
   `AttrR.add_readback_callback()` (renamed from `add_on_update_callback()` for the
-  symmetry). Every transport registers one and posts whatever it is given.
+  symmetry). Every transport that pushes values registers one and posts whatever it
+  is given. Tango is polled rather than pushed to, so it copies the setpoint into
+  each read/write attribute's write value whenever the attribute is read.
 - `AttrW.update_setpoint()` caches a setpoint and fires those callbacks. `set()`
   calls it before running the setter, so the requested value is visible immediately;
   a value returned by the setter goes through it again, so a clamped or rejected
@@ -62,15 +64,21 @@ The attribute owns the setpoint, and transports mirror it.
 
 Transports must not update their own setpoint display directly in their write path.
 The one exception is a failed put: the PV that received it shows the rejected value
-in alarm until the setpoint next changes. A CA record already holds a put's value
-before FastCS sees it, and PVA does the same so that the two agree.
+in alarm until the setpoint next changes or a put to it succeeds. A CA record already
+holds a put's value before FastCS sees it, and PVA does the same so that the two
+agree. Other PVs and transports mirror the requested setpoint without the alarm; the
+alarm reports the outcome of that put to the client that made it.
 
 ## Consequences
 
-Every transport shows the same setpoint, whichever transport was written through, and
-CA and PVA now agree on when it appears: at the start of the write, before the setter
-runs. That is the behaviour PVA already had, and it is the one that gives GUIs
-immediate feedback.
+Every transport that presents a setpoint shows the same one, whichever transport was
+written through, and CA and PVA now agree on when it appears: at the start of the
+write, before the setter runs. That is the behaviour PVA already had, and it is the
+one that gives GUIs immediate feedback.
+
+REST and GraphQL do not present a setpoint at all, so there is nothing for them to
+mirror. A Tango write-only attribute has no read method, so it still shows the last
+value written through Tango.
 
 Attribution is lost at the transport layer - a client cannot tell from the setpoint
 alone which transport originated a write. This is deliberate: consistency between

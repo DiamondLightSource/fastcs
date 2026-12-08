@@ -29,9 +29,16 @@ def _wrap_updater_fget(
     attr_name: str,
     attribute: AttrR,
     controller_api: ControllerAPI,
+    tango_attr_name: str,
 ) -> Callable[[Any], Any]:
     async def fget(tango_device: Device):
         tango_device.info_stream(f"called fget method: {attr_name}")
+        if isinstance(attribute, AttrW):
+            # Tango only records its own writes as the write value, so mirror the
+            # attribute's setpoint into it on every read. See ADR 0020.
+            tango_device.get_device_attr().get_w_attr_by_name(
+                tango_attr_name
+            ).set_write_value(cast_to_tango_type(attribute, attribute.setpoint))
         return cast_to_tango_type(attribute, attribute.readback)
 
     return fget
@@ -87,7 +94,9 @@ def _collect_dev_attributes(
                 case AttrRW():
                     collection[d_attr_name] = server.attribute(
                         label=d_attr_name,
-                        fget=_wrap_updater_fget(attr_name, attribute, controller_api),
+                        fget=_wrap_updater_fget(
+                            attr_name, attribute, controller_api, d_attr_name
+                        ),
                         fset=_wrap_updater_fset(
                             attr_name, attribute, controller_api, loop
                         ),
@@ -99,7 +108,9 @@ def _collect_dev_attributes(
                     collection[d_attr_name] = server.attribute(
                         label=d_attr_name,
                         access=AttrWriteType.READ,
-                        fget=_wrap_updater_fget(attr_name, attribute, controller_api),
+                        fget=_wrap_updater_fget(
+                            attr_name, attribute, controller_api, d_attr_name
+                        ),
                         **get_server_metadata_from_attribute(attribute),
                         **get_server_metadata_from_datatype(attribute),
                     )

@@ -69,7 +69,8 @@ class WritePvHandler:
         else:
             if self._in_alarm:
                 # An unchanged setpoint is not published again, so clear the alarm
-                # from the failed put here
+                # from the failed put here. The setpoint callback clears it when the
+                # setpoint changes instead, including from another transport
                 _post_setpoint(pv, self._attr_w, self._attr_w.setpoint)
                 self._in_alarm = False
             op.done()
