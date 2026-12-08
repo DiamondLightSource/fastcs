@@ -13,6 +13,7 @@ from typing import (
 
 from fastcs.attributes import AnyAttributeIO, Attribute, AttrR, AttrW, HintedAttribute
 from fastcs.controllers.controller_api import ControllerAPI
+from fastcs.datatypes import resolve_datatype
 from fastcs.logging import logger
 from fastcs.methods import Command, Method, Scan, UnboundCommand, UnboundScan
 from fastcs.tracer import Tracer
@@ -82,7 +83,9 @@ class BaseController(Tracer):
                     dtype = None
                 else:
                     if len(args) == 2:
-                        dtype = args[0]
+                        # Resolve the datatype as written (`Array1D[np.int32]`,
+                        # `Table`) to the type an attribute reports (`np.ndarray`)
+                        dtype, _ = resolve_datatype(args[0])
                     else:
                         raise TypeError(
                             f"Invalid type hint for attribute {name}: {hint}"
@@ -323,12 +326,12 @@ class BaseController(Tracer):
                     f"hinted attribute '{name}' does not match defined access mode. "
                     f"Expected '{hint.attr_type.__name__}' got '{type(attr).__name__}'."
                 )
-            if hint.dtype is not None and hint.dtype != attr.datatype.dtype:
+            if hint.dtype is not None and hint.dtype != attr.dtype:
                 raise RuntimeError(
                     f"Controller '{self.__class__.__name__}' introspection of "
                     f"hinted attribute '{name}' does not match defined datatype. "
                     f"Expected '{hint.dtype.__name__}', "
-                    f"got '{attr.datatype.dtype.__name__}'."
+                    f"got '{attr.dtype.__name__}'."
                 )
 
         attr.set_name(name)
