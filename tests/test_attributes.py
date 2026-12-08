@@ -394,6 +394,25 @@ async def test_setpoint_is_published_before_the_setter_runs(attr_cls):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("attr_cls", [AttrW, AttrRW])
+async def test_failing_setpoint_callback_does_not_stop_the_setter(attr_cls):
+    seen_by_setter: list[int] = []
+
+    async def fail(value: int):
+        raise RuntimeError("callback failed")
+
+    async def setter(value: int):
+        seen_by_setter.append(value)
+
+    attr = attr_cls(int, setter=setter)
+    attr.add_setpoint_callback(fail)
+
+    await attr.set(5)
+
+    assert seen_by_setter == [5]
+
+
+@pytest.mark.asyncio
 async def test_attrrw_set_setter_exception_is_raised():
     async def do_set(value):
         raise ValueError("do_set failed")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Awaitable, Callable, Coroutine
 from typing import Any, Unpack, overload
 
@@ -236,6 +237,16 @@ class AttrW(Attribute[DType_T]):
                 )
                 raise
 
+    async def _publish_requested_setpoint(self, setpoint: DType_T) -> None:
+        """Cache and publish a requested setpoint without raising a failing callback.
+
+        ``update_setpoint`` logs the failure, so a transport failing to mirror the
+        setpoint cannot stop the request reaching the setter.
+
+        """
+        with contextlib.suppress(Exception):
+            await self.update_setpoint(setpoint)
+
     def _setter_result_setpoint(
         self, result: DType_T | Update[DType_T]
     ) -> DType_T | None:
@@ -275,7 +286,7 @@ class AttrW(Attribute[DType_T]):
         """
         setpoint = self.validate(value)
         check_control_limits(self._meta, setpoint)
-        await self.update_setpoint(setpoint)
+        await self._publish_requested_setpoint(setpoint)
 
         if self._setter is not None:
             try:

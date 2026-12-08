@@ -262,7 +262,7 @@ class AttrRW(AttrR[DType_T], AttrW[DType_T]):
         """
         setpoint = self.validate(value)
         check_control_limits(self._meta, setpoint)
-        await self.update_setpoint(setpoint)
+        await self._publish_requested_setpoint(setpoint)
 
         if self._setter is None:
             await self.update(setpoint)
