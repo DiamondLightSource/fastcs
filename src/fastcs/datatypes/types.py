@@ -56,11 +56,9 @@ Arrays of higher rank have no ophyd-async-compatible spelling; write them as
     AttrR(np.ndarray, array_dtype=np.int32, shape=(10, 10))
 
 .. note::
-    Using an array spelling in a controller's type hint for the attribute -
-    ``spectrum: AttrR[Array1D[np.int32]]`` - currently fails introspection, a
-    known bug. Until it is fixed, hint it with the bare attribute class::
-
-        spectrum: AttrR = AttrR(Array1D[np.int32], shape=(10,))
+    A controller type hint such as ``spectrum: AttrR[Array1D[np.int32]]`` is
+    checked against the attribute as ``np.ndarray`` only; its element type is
+    not checked.
 """
 
 
@@ -73,10 +71,9 @@ class Table(np.ndarray):
         AttrR(Table, structured_dtype=[("index", np.int32), ("value", np.float64)])
 
     .. note::
-        Using ``Table`` in a controller's type hint for the attribute -
-        ``results: AttrR[Table]`` - currently fails introspection, a known bug.
-        Until it is fixed, hint it with the bare attribute class:
-        ``results: AttrR = AttrR(Table, ...)``.
+        A controller type hint such as ``results: AttrR[Table]`` is checked
+        against the attribute as ``np.ndarray`` only; its columns are not
+        checked.
 
     See https://numpy.org/devdocs/user/basics.rec.html for structured dtypes.
     """
