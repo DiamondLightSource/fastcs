@@ -191,14 +191,17 @@ from fastcs.datatypes import Limits, NumericLimits
 
 attr = AttrRW(int, limits=NumericLimits(control=Limits(0, 10)), initial_value=5)
 
-# Updates are validated
-await attr.update(7)    # OK
-await attr.update(15)   # Raises ValueError
+# Updates are validated against the datatype
+await attr.update(7)      # OK
+await attr.update("abc")  # Raises ValueError
 
-# Sets are validated
-await attr.set(3)       # OK
-await attr.set(-1)      # Raises ValueError
+# Sets are also checked against the control limits
+await attr.set(3)         # OK
+await attr.set(-1)        # Raises ValueError
 ```
+
+Control limits only constrain requests to the device, so `await attr.update(15)`
+succeeds: a readback outside them is still the device's real value.
 
 Metadata itself is validated when the attribute is built, so a field that the
 datatype has no use for fails fast even when it arrived without a static check -

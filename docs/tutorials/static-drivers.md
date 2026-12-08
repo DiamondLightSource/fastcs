@@ -108,7 +108,7 @@ passing it in.
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static04.py
-:emphasize-lines: 4-5,12-13
+:emphasize-lines: 4,11-14
 :::
 
 ::::
@@ -129,7 +129,7 @@ options to the transport options and generate a `demo.bob` file to use with Phoe
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static05.py
-:emphasize-lines: 1,6,14-17,19
+:emphasize-lines: 1,6,14-15
 :::
 
 ::::
@@ -175,22 +175,22 @@ Write a `_get_device_id` method that queries the device and returns its value, a
 it to `device_id` as `getter`.
 
 :::{note}
-Passing the getter bare, as here, means it is called once at start up. Wrap it in
-`Polled(getter, period=...)` to have the base class call it repeatedly instead.
+Wrapping the getter in `Polled(getter, period=...)`, as here, has the base class call
+it repeatedly. Passing the getter bare instead means it is called once, at start up.
 :::
 
 ::::{admonition} Code 7
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static07.py
-:emphasize-lines: 12-18,20-22
+:emphasize-lines: 3,12-18,20-22
 :::
 
 ::::
 
 :::{note}
 If a getter raises, it won't crash the application, but it prints the error to the
-terminal. - `Update loop ... stopped:`
+terminal. - `Exception in scan task`
 :::
 
 Now the PV will be set by reading from the simulator and the IOC has one fully
@@ -226,7 +226,7 @@ constructor to perform the cast.
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static08.py
-:emphasize-lines: 11,14-26,33,37-38,40-44
+:emphasize-lines: 2,11,14-26,33,38,41-44
 :::
 
 ::::
@@ -238,7 +238,7 @@ values on the device, as well as read them back. The ramp rate of the temperatur
 read with the `R` command and set with the `R=...` command. This means the protocol also
 needs a way to send values to the device, which `send_command` already provides.
 
-Add a new `AttrRW` with type `Float` to get and set the ramp rate, giving it both a
+Add a new `AttrRW` with type `float` to get and set the ramp rate, giving it both a
 `getter` and a `setter`.
 
 :::{note}
@@ -250,7 +250,7 @@ The set commands do not return a response, so the setter uses `send_command` ins
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static09.py
-:emphasize-lines: 4,39-44,52-56
+:emphasize-lines: 4,39-43,51-55
 :::
 
 ::::
@@ -295,7 +295,7 @@ controllers with the parent.
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static10.py
-:emphasize-lines: 29-52,56,72-76
+:emphasize-lines: 29-56,60,75-79,100
 :::
 
 ::::
@@ -320,7 +320,7 @@ Add an `AttrRW` to the `TemperatureRampController`s with an `Enum` type, using a
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static11.py
-:emphasize-lines: 1,30-32,47-52,66-70
+:emphasize-lines: 1,30-32,51-55,69-73
 :::
 
 ::::
@@ -375,7 +375,7 @@ above.
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static12.py
-:emphasize-lines: 10,55-57,77-81,122-128
+:emphasize-lines: 2,10,58-60,80-84,124-130
 :::
 
 ::::
@@ -396,12 +396,12 @@ controller by calling `set` on each `enabled` attribute.
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static13.py
-:emphasize-lines: 1,131-136
+:emphasize-lines: 1,11,133-138
 :::
 
 ::::
 
-The new `DEMO:CancelAll` PV can be set (the value doesn't matter) to stop all of the
+The new `DEMO:DisableAll` PV can be set (the value doesn't matter) to stop all of the
 ramps.
 
 ```
@@ -428,7 +428,7 @@ inside `TemperatureProtocol.send_command` to log the commands it sends.
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static14.py
-:emphasize-lines: 11,27,144,149
+:emphasize-lines: 11,27,139,146,151
 :::
 
 ::::
@@ -456,7 +456,7 @@ is enabled the messages are visible.
 :class: dropdown, hint
 
 :::{literalinclude} /snippets/static15.py
-:emphasize-lines: 11,13,20,33-35,40,124,152
+:emphasize-lines: 11,13,20,22,33-35,38-42,76,82,88,94,97,123,126,129,154
 :::
 
 ::::
