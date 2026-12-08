@@ -13,7 +13,7 @@ from tests.assertable_controller import (
 )
 from tests.util import ColourEnum
 
-from fastcs.attributes import AttrR, AttrRW, AttrW
+from fastcs.attributes import AttrR, AttrRW, AttrW, Update
 from fastcs.controllers import Controller, ControllerAPI
 from fastcs.datatypes import (
     DEFAULT_PRECISION,
@@ -260,6 +260,23 @@ async def test_write_enum_alias_warns_on_unmapped_value(
 
     # Ignored as we only have 1 and 5 mapped
     assert "Ignoring enum setpoint sync" in loguru_caplog.text
+
+
+@pytest.mark.asyncio
+async def test_write_enum_alias_mirrors_setpoint_not_readback(mocker: MockerFixture):
+    record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")()
+    alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
+    attribute = AttrRW(int)
+
+    _add_write_enum_alias(alias, attribute, _get_write_enum_attr_from_type(alias))
+    await attribute.update(1)  # the first readback establishes the setpoint
+    record.set.reset_mock()
+
+    await attribute.update(5)
+    record.set.assert_not_called()
+
+    await attribute.update(Update(5, setpoint=5))
+    record.set.assert_called_once_with(1, process=False)
 
 
 @pytest.mark.asyncio
