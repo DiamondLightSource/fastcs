@@ -1,11 +1,21 @@
 import asyncio
 import enum
 
+import numpy as np
+import numpy.typing as npt
 import pytest
 
 from fastcs.attributes import AttrR, AttrRW
 from fastcs.controllers import Controller, ControllerVector
+from fastcs.datatypes import Array1D, Table
 from fastcs.methods import Command, Scan, command, scan
+
+
+class ArrayHintedController(Controller):
+    array: AttrR[Array1D[np.int32]]
+    nd_array: AttrR[npt.NDArray[np.int32]]
+    bare_array: AttrR[np.ndarray]
+    table: AttrR[Table]
 
 
 def test_controller_nesting():
@@ -193,6 +203,25 @@ def test_enum_attribute_hint_validation():
         controller.add_attribute("enum", AttrRW(BadEnum))
 
     controller.add_attribute("enum", AttrRW(GoodEnum))
+
+
+@pytest.mark.parametrize(
+    "name,attr",
+    [
+        ("array", AttrR(Array1D[np.int32], shape=(10,))),
+        ("nd_array", AttrR(npt.NDArray[np.int32])),
+        ("bare_array", AttrR(np.ndarray, array_dtype=np.int32, shape=(2, 2))),
+        ("table", AttrR(Table, structured_dtype=[("a", np.int32)])),
+    ],
+    ids=["Array1D", "NDArray", "ndarray", "Table"],
+)
+def test_array_and_table_attribute_hint_validation(name, attr):
+    controller = ArrayHintedController()
+
+    with pytest.raises(RuntimeError, match="does not match defined datatype"):
+        controller.add_attribute(name, AttrR(int))
+
+    controller.add_attribute(name, attr)
 
 
 @pytest.mark.asyncio
