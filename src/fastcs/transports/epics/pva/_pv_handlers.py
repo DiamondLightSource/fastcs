@@ -30,6 +30,7 @@ tracer = Tracer()
 class WritePvHandler:
     def __init__(self, attr_w: AttrW | AttrRW):
         self._attr_w = attr_w
+        self._in_alarm = False
 
     async def put(self, pv: SharedPV, op: ServerOperation):
         value = op.value()
@@ -63,8 +64,14 @@ class WritePvHandler:
             # Raise alarm on failed put, showing the value that was put, as a CA
             # record does
             _post_with_alarm_states(pv, self._attr_w.dtype, raw_value, alarm_states)
+            self._in_alarm = True
 
         else:
+            if self._in_alarm:
+                # An unchanged setpoint is not published again, so clear the alarm
+                # from the failed put here
+                _post_setpoint(pv, self._attr_w, self._attr_w.setpoint)
+                self._in_alarm = False
             op.done()
 
 
@@ -165,15 +172,7 @@ def make_shared_write_pv(attribute: AttrW) -> SharedPV:
 
     async def set_setpoint(value):
         tracer.log_event("PV set setpoint", topic=attribute, value=value)
-        p4p_value = cast_to_p4p_value(attribute, value)
-        if isinstance(p4p_value, Value):
-            shared_pv.post(p4p_value)
-        else:
-            # Enum and array values carry no alarm fields, so clear any alarm left
-            # by a failed put explicitly
-            _post_with_alarm_states(
-                shared_pv, attribute.dtype, p4p_value, p4p_alarm_states()
-            )
+        _post_setpoint(shared_pv, attribute, value)
 
     # Mirror the attribute's setpoint whenever it changes, however it changed - a
     # put on this PV, a put on another transport, or the device reporting its own
@@ -198,6 +197,16 @@ def make_command_pv(command: CommandCallback) -> SharedPV:
     )
 
     return shared_pv
+
+
+def _post_setpoint(pv: SharedPV, attribute: AttrW, value: Any) -> None:
+    p4p_value = cast_to_p4p_value(attribute, value)
+    if isinstance(p4p_value, Value):
+        pv.post(p4p_value)
+    else:
+        # Enum and array values carry no alarm fields, so clear any alarm left by a
+        # failed put explicitly
+        _post_with_alarm_states(pv, attribute.dtype, p4p_value, p4p_alarm_states())
 
 
 def _post_with_alarm_states(

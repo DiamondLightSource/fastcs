@@ -219,12 +219,15 @@ class AttrW(Attribute[DType_T]):
         """Cache a new setpoint and publish it to the setpoint callbacks.
 
         This does no IO - it is the setpoint-side counterpart of ``AttrR.update``.
+        As with readbacks, a setpoint equal to the cached one is not published again.
 
         """
-        self._setpoint = self.validate(value)
+        setpoint = self.validate(value)
+        unchanged = self._setpoint_known and self.equal(setpoint, self._setpoint)
+        self._setpoint = setpoint
         self._setpoint_known = True
 
-        if self._setpoint_callbacks:
+        if self._setpoint_callbacks and not unchanged:
             try:
                 await asyncio.gather(
                     *[cb(self._setpoint) for cb in self._setpoint_callbacks]

@@ -12,6 +12,7 @@ from p4p import Value
 from p4p.client.asyncio import Context
 from p4p.client.thread import Context as ThreadContext
 from p4p.nt import NTTable
+from pytest_mock import MockerFixture
 
 from fastcs.attributes import AttrR, AttrRW, AttrW
 from fastcs.controllers import Controller, ControllerVector
@@ -19,11 +20,17 @@ from fastcs.datatypes import Array1D, Limits, NumericLimits, Table
 from fastcs.launch import FastCS
 from fastcs.methods import command
 from fastcs.transports.epics.pva._pv_handlers import (
+    WritePvHandler,
     _post_with_alarm_states,
     make_shared_write_pv,
 )
 from fastcs.transports.epics.pva.transport import EpicsPVATransport
-from fastcs.transports.epics.pva.types import Severity, Status, p4p_alarm_states
+from fastcs.transports.epics.pva.types import (
+    Severity,
+    Status,
+    cast_to_p4p_value,
+    p4p_alarm_states,
+)
 from fastcs.transports.epics.util import pv_prefix_from_path
 
 
@@ -277,6 +284,24 @@ async def test_successful_set_clears_alarm_from_failed_put():
     await attribute.set(np.array([1, 2], dtype=np.int32))
 
     assert pv.current().raw["alarm.severity"] == Severity.NO_ALARM
+
+
+@pytest.mark.asyncio
+async def test_successful_put_of_unchanged_setpoint_clears_alarm(
+    mocker: MockerFixture,
+):
+    setter = mocker.AsyncMock(side_effect=[ValueError("Failed"), None])
+    attribute = AttrW(float, setter=setter)
+    pv = make_shared_write_pv(attribute)
+    handler = WritePvHandler(attribute)
+    op = mocker.MagicMock()
+    op.value.return_value = cast_to_p4p_value(attribute, 7.0)
+
+    await handler.put(pv, op)
+    assert pv.current()["alarm.severity"] == Severity.MAJOR
+
+    await handler.put(pv, op)
+    assert pv.current()["alarm.severity"] == Severity.NO_ALARM
 
 
 def make_fastcs(pv_prefix: str, controller: Controller) -> FastCS:

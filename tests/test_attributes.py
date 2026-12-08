@@ -394,6 +394,23 @@ async def test_setpoint_is_published_before_the_setter_runs(attr_cls):
 
 
 @pytest.mark.asyncio
+async def test_unchanged_setpoint_is_not_published_again():
+    published: list[int] = []
+
+    async def on_setpoint(value: int):
+        published.append(value)
+
+    attr = AttrW(int)
+    attr.add_setpoint_callback(on_setpoint)
+
+    await attr.set(5)
+    await attr.set(5)
+    await attr.set(6)
+
+    assert published == [5, 6]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("attr_cls", [AttrW, AttrRW])
 async def test_failing_setpoint_callback_does_not_stop_the_setter(attr_cls):
     seen_by_setter: list[int] = []
