@@ -26,7 +26,7 @@ dependencies = [
     "jinja2",
     "loguru~=0.7",
     "pygelf",
-    "stdio-socket",
+    "stdio-socket>=1.4.1",
 ]
 dynamic = ["version"]
 license.file = "LICENSE"
