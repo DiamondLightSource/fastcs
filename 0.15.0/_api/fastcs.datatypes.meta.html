@@ -1,0 +1,905 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>fastcs.datatypes.meta &#8212; fastcs 0.15.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=3fefa004" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="../_static/documentation_options.js?v=ef97403f"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=30646c52"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="../_static/togglebutton.js?v=1ae7504c"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_api/fastcs.datatypes.meta';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.16.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://DiamondLightSource.github.io/fastcs/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.15.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <link rel="icon" href="../_static/fastcs.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="fastcs.datatypes.types" href="fastcs.datatypes.types.html" />
+    <link rel="prev" title="fastcs.datatypes.limits" href="fastcs.datatypes.limits.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.15.0" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/fastcs.svg" class="logo__image only-light" alt=""/>
+    <img src="../_static/fastcs.svg" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">fastcs</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../how-to.html">
+    How-to Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../explanations.html">
+    Explanations
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DiamondLightSource/fastcs" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/fastcs" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fas fa-cube fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">PyPI</span></a>
+        </li>
+</ul></div>
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../how-to.html">
+    How-to Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../explanations.html">
+    Explanations
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DiamondLightSource/fastcs" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/fastcs" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fas fa-cube fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">PyPI</span></a>
+        </li>
+</ul></div>
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="fastcs.html">API</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.attributes.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.attr_r.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.attr_r</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.attr_rw.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.attr_rw</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.attr_w.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.attr_w</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.attribute.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.attribute</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.attribute_io.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.attribute_io</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.attribute_io_ref.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.attribute_io_ref</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.hinted_attribute.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.hinted_attribute</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.attributes.util.html"><code class="docutils literal notranslate"><span class="pre">fastcs.attributes.util</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.connections.html"><code class="docutils literal notranslate"><span class="pre">fastcs.connections</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.connections.ip_connection.html"><code class="docutils literal notranslate"><span class="pre">fastcs.connections.ip_connection</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.connections.serial_connection.html"><code class="docutils literal notranslate"><span class="pre">fastcs.connections.serial_connection</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="fastcs.control_system.html"><code class="docutils literal notranslate"><span class="pre">fastcs.control_system</span></code></a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.controllers.html"><code class="docutils literal notranslate"><span class="pre">fastcs.controllers</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.controllers.base_controller.html"><code class="docutils literal notranslate"><span class="pre">fastcs.controllers.base_controller</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.controllers.controller.html"><code class="docutils literal notranslate"><span class="pre">fastcs.controllers.controller</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.controllers.controller_api.html"><code class="docutils literal notranslate"><span class="pre">fastcs.controllers.controller_api</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.controllers.controller_vector.html"><code class="docutils literal notranslate"><span class="pre">fastcs.controllers.controller_vector</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="fastcs.datatypes.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes</span></code></a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.limits.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.limits</span></code></a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.meta</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.types.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.types</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.datatypes.validation.html"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.validation</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.demo.html"><code class="docutils literal notranslate"><span class="pre">fastcs.demo</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.demo.controllers.html"><code class="docutils literal notranslate"><span class="pre">fastcs.demo.controllers</span></code></a></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="fastcs.demo.simulation.html"><code class="docutils literal notranslate"><span class="pre">fastcs.demo.simulation</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.demo.simulation.device.html"><code class="docutils literal notranslate"><span class="pre">fastcs.demo.simulation.device</span></code></a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="fastcs.exceptions.html"><code class="docutils literal notranslate"><span class="pre">fastcs.exceptions</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="fastcs.launch.html"><code class="docutils literal notranslate"><span class="pre">fastcs.launch</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="fastcs.logging.html"><code class="docutils literal notranslate"><span class="pre">fastcs.logging</span></code></a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.methods.html"><code class="docutils literal notranslate"><span class="pre">fastcs.methods</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.methods.command.html"><code class="docutils literal notranslate"><span class="pre">fastcs.methods.command</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.methods.method.html"><code class="docutils literal notranslate"><span class="pre">fastcs.methods.method</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.methods.scan.html"><code class="docutils literal notranslate"><span class="pre">fastcs.methods.scan</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="fastcs.tracer.html"><code class="docutils literal notranslate"><span class="pre">fastcs.tracer</span></code></a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="fastcs.transports.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="fastcs.transports.epics.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.epics</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.epics.ca.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.epics.ca</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.epics.emission.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.epics.emission</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.epics.gui.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.epics.gui</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.epics.options.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.epics.options</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.epics.pva.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.epics.pva</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.epics.util.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.epics.util</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="fastcs.transports.graphql.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.graphql</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.graphql.graphql.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.graphql.graphql</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.graphql.options.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.graphql.options</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.graphql.transport.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.graphql.transport</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.graphql.util.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.graphql.util</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="fastcs.transports.rest.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.rest</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.rest.options.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.rest.options</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.rest.rest.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.rest.rest</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.rest.transport.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.rest.transport</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.rest.util.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.rest.util</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="fastcs.transports.tango.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.tango</span></code></a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.tango.dsr.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.tango.dsr</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.tango.options.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.tango.options</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.tango.transport.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.tango.transport</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="fastcs.transports.tango.util.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.tango.util</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l3"><a class="reference internal" href="fastcs.transports.transport.html"><code class="docutils literal notranslate"><span class="pre">fastcs.transports.transport</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="fastcs.util.html"><code class="docutils literal notranslate"><span class="pre">fastcs.util</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../genindex.html">Index</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/DiamondLightSource/fastcs/releases">Release Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/projects-using-fastcs.html">Projects Using FastCS</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../reference.html" class="nav-link">Reference</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="fastcs.html" class="nav-link"><code class="docutils literal notranslate"><span class="pre">fastcs</span></code></a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="fastcs.datatypes.html" class="nav-link"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes</span></code></a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.meta</span></code></span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-fastcs.datatypes.meta">
+<span id="fastcs-datatypes-meta"></span><h1><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.meta</span></code><a class="headerlink" href="#module-fastcs.datatypes.meta" title="Link to this heading">#</a></h1>
+<p>Per-datatype metadata, as typed dicts (ADR 0014).</p>
+<p>Each python type an <a class="reference internal" href="fastcs.attributes.attribute.html#fastcs.attributes.attribute.Attribute" title="fastcs.attributes.attribute.Attribute"><code class="xref any py py-class docutils literal notranslate"><span class="pre">Attribute</span></code></a> can hold has a <code class="docutils literal notranslate"><span class="pre">*Meta</span></code> typed dict saying what
+metadata is meaningful for it - <code class="docutils literal notranslate"><span class="pre">precision</span></code> for a <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">length</span></code> for a
+<code class="docutils literal notranslate"><span class="pre">str</span></code>, <code class="docutils literal notranslate"><span class="pre">shape</span></code> for an array. The <code class="docutils literal notranslate"><span class="pre">Attr*</span></code> constructors unpack the right one
+for the datatype they were given, so <code class="docutils literal notranslate"><span class="pre">AttrRW(str,</span> <span class="pre">precision=3)</span></code> is a static
+type error rather than a field silently ignored at runtime.</p>
+<p><a class="reference internal" href="#fastcs.datatypes.meta.Meta" title="fastcs.datatypes.meta.Meta"><code class="xref any py py-class docutils literal notranslate"><span class="pre">Meta</span></code></a> is the superset of every field, all optional. It is the type of an
+attribute’s stored metadata and what the validation helpers take, since code
+that handles attributes generically cannot know which <code class="docutils literal notranslate"><span class="pre">*Meta</span></code> applies -
+<a class="reference internal" href="fastcs.datatypes.validation.html#fastcs.datatypes.validation.validate_meta" title="fastcs.datatypes.validation.validate_meta"><code class="xref any py py-func docutils literal notranslate"><span class="pre">validate_meta</span></code></a> checks the fields against the datatype at runtime instead.</p>
+<p class="rubric">Members</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.Array1DMeta" title="fastcs.datatypes.meta.Array1DMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Array1DMeta</span></code></a></p></td>
+<td><p>Metadata for an <a class="reference internal" href="fastcs.datatypes.types.html#fastcs.datatypes.types.Array1D" title="fastcs.datatypes.types.Array1D"><code class="xref any py py-data docutils literal notranslate"><span class="pre">Array1D</span></code></a> attribute.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.BoolMeta" title="fastcs.datatypes.meta.BoolMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BoolMeta</span></code></a></p></td>
+<td><p>Metadata for a <code class="docutils literal notranslate"><span class="pre">bool</span></code> attribute.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.CommonMeta" title="fastcs.datatypes.meta.CommonMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CommonMeta</span></code></a></p></td>
+<td><p>Metadata meaningful for an attribute of any datatype.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.DEFAULT_ARRAY_SHAPE" title="fastcs.datatypes.meta.DEFAULT_ARRAY_SHAPE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_ARRAY_SHAPE</span></code></a></p></td>
+<td><p>Maximum shape of an array attribute when unspecified</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.DEFAULT_PRECISION" title="fastcs.datatypes.meta.DEFAULT_PRECISION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_PRECISION</span></code></a></p></td>
+<td><p>Decimal places a <code class="docutils literal notranslate"><span class="pre">float</span></code> attribute is rounded to when unspecified</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.EnumMeta" title="fastcs.datatypes.meta.EnumMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EnumMeta</span></code></a></p></td>
+<td><p>Metadata for an <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.Enum" title="(in Python v3.15)"><code class="xref any docutils literal notranslate"><span class="pre">enum.Enum</span></code></a> attribute.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.FloatMeta" title="fastcs.datatypes.meta.FloatMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FloatMeta</span></code></a></p></td>
+<td><p>Metadata for a <code class="docutils literal notranslate"><span class="pre">float</span></code> attribute.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.IntMeta" title="fastcs.datatypes.meta.IntMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IntMeta</span></code></a></p></td>
+<td><p>Metadata for an <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.Meta" title="fastcs.datatypes.meta.Meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Meta</span></code></a></p></td>
+<td><p>Every metadata field, all optional.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.StrMeta" title="fastcs.datatypes.meta.StrMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StrMeta</span></code></a></p></td>
+<td><p>Metadata for a <code class="docutils literal notranslate"><span class="pre">str</span></code> attribute.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.TableMeta" title="fastcs.datatypes.meta.TableMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableMeta</span></code></a></p></td>
+<td><p>Metadata for a <a class="reference internal" href="fastcs.datatypes.types.html#fastcs.datatypes.types.Table" title="fastcs.datatypes.types.Table"><code class="xref any py py-class docutils literal notranslate"><span class="pre">Table</span></code></a> attribute.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fastcs.datatypes.meta.meta_fields" title="fastcs.datatypes.meta.meta_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">meta_fields</span></code></a></p></td>
+<td><p>The field names of a <code class="docutils literal notranslate"><span class="pre">*Meta</span></code> typed dict, including inherited ones.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.DEFAULT_PRECISION">
+<span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_PRECISION</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></em><a class="headerlink" href="#fastcs.datatypes.meta.DEFAULT_PRECISION" title="Link to this definition">#</a></dt>
+<dd><p>Decimal places a <code class="docutils literal notranslate"><span class="pre">float</span></code> attribute is rounded to when unspecified</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.DEFAULT_ARRAY_SHAPE">
+<span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_ARRAY_SHAPE</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(2000,)</span></em><a class="headerlink" href="#fastcs.datatypes.meta.DEFAULT_ARRAY_SHAPE" title="Link to this definition">#</a></dt>
+<dd><p>Maximum shape of an array attribute when unspecified</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.CommonMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">CommonMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#CommonMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.CommonMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata meaningful for an attribute of any datatype.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.CommonMeta.description">
+<span class="sig-name descname"><span class="pre">description</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#fastcs.datatypes.meta.CommonMeta.description" title="Link to this definition">#</a></dt>
+<dd><p>Human readable description of what the attribute is</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.CommonMeta.group">
+<span class="sig-name descname"><span class="pre">group</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#fastcs.datatypes.meta.CommonMeta.group" title="Link to this definition">#</a></dt>
+<dd><p>Name of the group to display the attribute under</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.BoolMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">BoolMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#BoolMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.BoolMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata for a <code class="docutils literal notranslate"><span class="pre">bool</span></code> attribute.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.IntMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">IntMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#IntMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.IntMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata for an <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.IntMeta.units">
+<span class="sig-name descname"><span class="pre">units</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#fastcs.datatypes.meta.IntMeta.units" title="Link to this definition">#</a></dt>
+<dd><p>The units of the value</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.IntMeta.limits">
+<span class="sig-name descname"><span class="pre">limits</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="fastcs.datatypes.limits.html#fastcs.datatypes.limits.NumericLimits" title="fastcs.datatypes.limits.NumericLimits"><span class="pre">NumericLimits</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fastcs.datatypes.meta.IntMeta.limits" title="Link to this definition">#</a></dt>
+<dd><p>The control, display, alarm and warning ranges of the value</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.FloatMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">FloatMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#FloatMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.FloatMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata for a <code class="docutils literal notranslate"><span class="pre">float</span></code> attribute.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.FloatMeta.units">
+<span class="sig-name descname"><span class="pre">units</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#fastcs.datatypes.meta.FloatMeta.units" title="Link to this definition">#</a></dt>
+<dd><p>The units of the value</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.FloatMeta.limits">
+<span class="sig-name descname"><span class="pre">limits</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="fastcs.datatypes.limits.html#fastcs.datatypes.limits.NumericLimits" title="fastcs.datatypes.limits.NumericLimits"><span class="pre">NumericLimits</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fastcs.datatypes.meta.FloatMeta.limits" title="Link to this definition">#</a></dt>
+<dd><p>The control, display, alarm and warning ranges of the value</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.FloatMeta.precision">
+<span class="sig-name descname"><span class="pre">precision</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#fastcs.datatypes.meta.FloatMeta.precision" title="Link to this definition">#</a></dt>
+<dd><p>Number of decimal places to round to and display</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.StrMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">StrMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#StrMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.StrMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata for a <code class="docutils literal notranslate"><span class="pre">str</span></code> attribute.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.StrMeta.length">
+<span class="sig-name descname"><span class="pre">length</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#fastcs.datatypes.meta.StrMeta.length" title="Link to this definition">#</a></dt>
+<dd><p>Maximum length of the string. Must be &gt;= 1</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.EnumMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">EnumMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#EnumMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.EnumMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata for an <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.Enum" title="(in Python v3.15)"><code class="xref any docutils literal notranslate"><span class="pre">enum.Enum</span></code></a> attribute.</p>
+<p>Display only - the choices come from the enum class itself.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.Array1DMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">Array1DMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#Array1DMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.Array1DMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata for an <a class="reference internal" href="fastcs.datatypes.types.html#fastcs.datatypes.types.Array1D" title="fastcs.datatypes.types.Array1D"><code class="xref any py py-data docutils literal notranslate"><span class="pre">Array1D</span></code></a> attribute.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.Array1DMeta.array_dtype">
+<span class="sig-name descname"><span class="pre">array_dtype</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">_HasDType</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">_HasNumPyDType</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">_DTypeDict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#fastcs.datatypes.meta.Array1DMeta.array_dtype" title="Link to this definition">#</a></dt>
+<dd><p>Numpy element type, if not given by the datatype subscript</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.Array1DMeta.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fastcs.datatypes.meta.Array1DMeta.shape" title="Link to this definition">#</a></dt>
+<dd><p>Maximum shape of the array</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.TableMeta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">TableMeta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#TableMeta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.TableMeta" title="Link to this definition">#</a></dt>
+<dd><p>Metadata for a <a class="reference internal" href="fastcs.datatypes.types.html#fastcs.datatypes.types.Table" title="fastcs.datatypes.types.Table"><code class="xref any py py-class docutils literal notranslate"><span class="pre">Table</span></code></a> attribute.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.TableMeta.structured_dtype">
+<span class="sig-name descname"><span class="pre">structured_dtype</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">_HasDType</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">_HasNumPyDType</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.dtype.html#numpy.dtype" title="(in NumPy v2.5)"><span class="pre">dtype</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">_DTypeDict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fastcs.datatypes.meta.TableMeta.structured_dtype" title="Link to this definition">#</a></dt>
+<dd><p>The columns of the table, as a numpy structured dtype</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.Meta">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">Meta</span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#Meta"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.Meta" title="Link to this definition">#</a></dt>
+<dd><p>Every metadata field, all optional.</p>
+<p>The spelling for metadata that cannot be tied to a datatype statically,
+validated against the datatype when the attribute is built.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fastcs.datatypes.meta.meta_fields">
+<span class="sig-prename descclassname"><span class="pre">fastcs.datatypes.meta.</span></span><span class="sig-name descname"><span class="pre">meta_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meta_cls</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/fastcs/datatypes/meta.html#meta_fields"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fastcs.datatypes.meta.meta_fields" title="Link to this definition">#</a></dt>
+<dd><p>The field names of a <code class="docutils literal notranslate"><span class="pre">*Meta</span></code> typed dict, including inherited ones.</p>
+</dd></dl>
+
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="fastcs.datatypes.limits.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.limits</span></code></p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="fastcs.datatypes.types.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.types</span></code></p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.DEFAULT_PRECISION"><code class="docutils literal notranslate"><span class="pre">DEFAULT_PRECISION</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.DEFAULT_ARRAY_SHAPE"><code class="docutils literal notranslate"><span class="pre">DEFAULT_ARRAY_SHAPE</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.CommonMeta"><code class="docutils literal notranslate"><span class="pre">CommonMeta</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.CommonMeta.description"><code class="docutils literal notranslate"><span class="pre">CommonMeta.description</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.CommonMeta.group"><code class="docutils literal notranslate"><span class="pre">CommonMeta.group</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.BoolMeta"><code class="docutils literal notranslate"><span class="pre">BoolMeta</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.IntMeta"><code class="docutils literal notranslate"><span class="pre">IntMeta</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.IntMeta.units"><code class="docutils literal notranslate"><span class="pre">IntMeta.units</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.IntMeta.limits"><code class="docutils literal notranslate"><span class="pre">IntMeta.limits</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.FloatMeta"><code class="docutils literal notranslate"><span class="pre">FloatMeta</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.FloatMeta.units"><code class="docutils literal notranslate"><span class="pre">FloatMeta.units</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.FloatMeta.limits"><code class="docutils literal notranslate"><span class="pre">FloatMeta.limits</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.FloatMeta.precision"><code class="docutils literal notranslate"><span class="pre">FloatMeta.precision</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.StrMeta"><code class="docutils literal notranslate"><span class="pre">StrMeta</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.StrMeta.length"><code class="docutils literal notranslate"><span class="pre">StrMeta.length</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.EnumMeta"><code class="docutils literal notranslate"><span class="pre">EnumMeta</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.Array1DMeta"><code class="docutils literal notranslate"><span class="pre">Array1DMeta</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.Array1DMeta.array_dtype"><code class="docutils literal notranslate"><span class="pre">Array1DMeta.array_dtype</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.Array1DMeta.shape"><code class="docutils literal notranslate"><span class="pre">Array1DMeta.shape</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.TableMeta"><code class="docutils literal notranslate"><span class="pre">TableMeta</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.TableMeta.structured_dtype"><code class="docutils literal notranslate"><span class="pre">TableMeta.structured_dtype</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.Meta"><code class="docutils literal notranslate"><span class="pre">Meta</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastcs.datatypes.meta.meta_fields"><code class="docutils literal notranslate"><span class="pre">meta_fields()</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/DiamondLightSource/fastcs/edit/0.15.0/docs/_api/fastcs.datatypes.meta.rst">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/_api/fastcs.datatypes.meta.rst.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.16.1.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

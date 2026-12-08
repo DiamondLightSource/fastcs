@@ -1,0 +1,37 @@
+``fastcs.datatypes.types``
+==========================
+        
+        
+        
+        
+        
+        
+        
+        
+        
+
+.. automodule:: fastcs.datatypes.types
+    :members:
+
+    
+    
+    
+
+    
+    
+    .. rubric:: Members
+
+    .. autosummary::
+        :nosignatures:
+    
+        Array1D
+        Array_T
+        DType
+        DType_T
+        Enum_T
+        NumpyScalar_T
+        Table
+        is_array_datatype
+        resolve_datatype
+    
+    

@@ -1,0 +1,27 @@
+``fastcs.datatypes.limits``
+===========================
+        
+        
+        
+        
+
+.. automodule:: fastcs.datatypes.limits
+    :members:
+
+    
+    
+    
+
+    
+    
+    .. rubric:: Members
+
+    .. autosummary::
+        :nosignatures:
+    
+        Limits
+        NumericLimits
+        Numeric_T
+        UNBOUNDED
+    
+    
