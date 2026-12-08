@@ -9,12 +9,11 @@ from pytest_mock import MockerFixture
 from softioc import alarm, softioc
 from tests.assertable_controller import (
     AssertableControllerAPI,
-    MyTestAttributeIORef,
     MyTestController,
 )
 from tests.util import ColourEnum
 
-from fastcs.attributes import AttrR, AttrRW, AttrW
+from fastcs.attributes import AttrR, AttrRW, AttrW, Update
 from fastcs.controllers import Controller, ControllerAPI
 from fastcs.datatypes import (
     DEFAULT_PRECISION,
@@ -90,15 +89,15 @@ async def test_create_and_link_read_pv(mocker: MockerFixture):
     record = make_record.return_value
 
     attribute = AttrR(int)
-    attribute.add_on_update_callback = mocker.MagicMock()
+    attribute.add_readback_callback = mocker.MagicMock()
 
     _create_and_link_read_pv("PREFIX", "PV", None, attribute)
 
     make_record.assert_called_once_with("PREFIX:PV", attribute)
 
     # Extract the callback generated and set in the function and call it
-    attribute.add_on_update_callback.assert_called_once_with(mocker.ANY)
-    record_set_callback = attribute.add_on_update_callback.call_args[0][0]
+    attribute.add_readback_callback.assert_called_once_with(mocker.ANY)
+    record_set_callback = attribute.add_readback_callback.call_args[0][0]
     await record_set_callback(1)
 
     record.set.assert_called_once_with(1)
@@ -261,6 +260,23 @@ async def test_write_enum_alias_warns_on_unmapped_value(
 
     # Ignored as we only have 1 and 5 mapped
     assert "Ignoring enum setpoint sync" in loguru_caplog.text
+
+
+@pytest.mark.asyncio
+async def test_write_enum_alias_mirrors_setpoint_not_readback(mocker: MockerFixture):
+    record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")()
+    alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
+    attribute = AttrRW(int)
+
+    _add_write_enum_alias(alias, attribute, _get_write_enum_attr_from_type(alias))
+    await attribute.update(1)  # the first readback establishes the setpoint
+    record.set.reset_mock()
+
+    await attribute.update(5)
+    record.set.assert_not_called()
+
+    await attribute.update(Update(5, setpoint=5))
+    record.set.assert_called_once_with(1, process=False)
 
 
 @pytest.mark.asyncio
@@ -492,26 +508,31 @@ async def test_create_and_link_write_pv(mocker: MockerFixture):
     make_record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")
     record = make_record.return_value
 
-    attribute = AttrW(int)
-    attribute.put = mocker.AsyncMock()
-    attribute.add_sync_setpoint_callback = mocker.MagicMock()
+    attribute = AttrRW(int)
+    attribute.set = mocker.AsyncMock()
+    attribute.add_setpoint_callback = mocker.MagicMock()
 
     _create_and_link_write_pv("PREFIX", "PV", None, attribute)
 
     make_record.assert_called_once_with("PREFIX:PV", attribute, on_update=mocker.ANY)
 
-    # Extract the write update callback generated and set in the function and call it
-    attribute.add_sync_setpoint_callback.assert_called_once_with(mocker.ANY)
-    sync_setpoint_callback = attribute.add_sync_setpoint_callback.call_args[0][0]
-    await sync_setpoint_callback(1)
+    # Extract the setpoint callback generated and set in the function
+    attribute.add_setpoint_callback.assert_called_once_with(mocker.ANY)
+    set_setpoint_callback = attribute.add_setpoint_callback.call_args[0][0]
+    await set_setpoint_callback(1)
 
     record.set.assert_called_once_with(1, process=False)
+
+    # Unlike the old one-shot seeding, every setpoint change is mirrored.
+    record.set.reset_mock()
+    await set_setpoint_callback(2)
+    record.set.assert_called_once_with(2, process=False)
 
     # Extract the on update callback generated and set in the function and call it
     on_update_callback = make_record.call_args[1]["on_update"]
     await on_update_callback(1)
 
-    attribute.put.assert_called_once_with(1)
+    attribute.set.assert_called_once_with(1)
 
 
 @pytest.mark.asyncio
@@ -521,13 +542,13 @@ async def test_write_pv_invalid_enum_index_put_sets_alarm(
     make_out_record = mocker.patch("fastcs.transports.epics.ca.ioc._make_out_record")
     set_alarm = mocker.patch("fastcs.transports.epics.ca.ioc._set_alarm")
     attribute = AttrW(GapEnum)
-    attribute.put = mocker.AsyncMock()
+    attribute.set = mocker.AsyncMock()
 
     _create_and_link_write_pv("PREFIX", "PV", None, attribute)
     # GapEnum only has 2 members
     await make_out_record.call_args.kwargs["on_update"](4)
 
-    attribute.put.assert_not_called()
+    attribute.set.assert_not_called()
     set_alarm.assert_called_once_with(make_out_record.return_value, alarm.MAJOR_ALARM)
     assert "Ignoring put 4" in loguru_caplog.text
 
@@ -540,13 +561,13 @@ async def test_write_enum_alias_invalid_index_put_sets_alarm(
     set_alarm = mocker.patch("fastcs.transports.epics.ca.ioc._set_alarm")
     alias = EnumMapping(pv="A", mapping={"Off": 1, "On": 5})
     attribute = AttrW(GapEnum)
-    attribute.put = mocker.AsyncMock()
+    attribute.set = mocker.AsyncMock()
 
     _add_write_enum_alias(alias, attribute, _get_write_enum_attr_from_type(alias))
     # The alias enum only has 2 members
     await make_out_record.call_args.kwargs["on_update"](4)
 
-    attribute.put.assert_not_called()
+    attribute.set.assert_not_called()
     set_alarm.assert_called_once_with(make_out_record.return_value, alarm.MAJOR_ALARM)
     assert "Ignoring put 4" in loguru_caplog.text
 
@@ -695,11 +716,11 @@ def test_get_output_record_raises(mocker: MockerFixture):
 
 
 class EpicsController(MyTestController):
-    read_int = AttrR(int, io_ref=MyTestAttributeIORef())
-    read_write_int = AttrRW(int, io_ref=MyTestAttributeIORef())
+    read_int = AttrR(int)
+    read_write_int = AttrRW(int)
     read_write_float = AttrRW(float)
     read_bool = AttrR(bool)
-    write_bool = AttrW(bool, io_ref=MyTestAttributeIORef())
+    write_bool = AttrW(bool)
     read_string = AttrRW(str)
     enum = AttrRW(enum.IntEnum("Enum", {"RED": 0, "GREEN": 1, "BLUE": 2}))
     one_d_waveform = AttrRW(Array1D[np.int32], shape=(10,))

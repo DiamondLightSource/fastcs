@@ -122,6 +122,15 @@ class TestTangoDevice:
             tango_context.write_attribute("ReadWriteInt", new)
         assert tango_context.read_attribute("ReadWriteInt").value == new
 
+    def test_read_write_mirrors_setpoint(
+        self, tango_controller_api: AssertableControllerAPI, tango_context
+    ):
+        attribute = tango_controller_api.attributes["read_write_int"]
+        assert isinstance(attribute, AttrRW)
+        # A setpoint changed by something other than a Tango write
+        asyncio.get_event_loop().run_until_complete(attribute.update_setpoint(5))
+        assert tango_context.read_attribute("ReadWriteInt").w_value == 5
+
     def test_read_write_float(
         self, tango_controller_api: AssertableControllerAPI, tango_context
     ):
@@ -152,8 +161,8 @@ class TestTangoDevice:
         enum_attr = tango_controller_api.attributes["enum"]
         assert isinstance(enum_attr, AttrRW)
         enum_cls = enum_attr.dtype
-        assert isinstance(enum_attr.get(), enum_cls)
-        assert enum_attr.get() == enum_cls(0)
+        assert isinstance(enum_attr.readback, enum_cls)
+        assert enum_attr.readback == enum_cls(0)
         expect = 0
         with tango_controller_api.assert_read_here(["enum"]):
             result = tango_context.read_attribute("Enum").value
@@ -162,8 +171,8 @@ class TestTangoDevice:
         with tango_controller_api.assert_write_here(["enum"]):
             tango_context.write_attribute("Enum", new)
         assert tango_context.read_attribute("Enum").value == new
-        assert isinstance(enum_attr.get(), enum_cls)
-        assert enum_attr.get() == enum_cls(1)
+        assert isinstance(enum_attr.readback, enum_cls)
+        assert enum_attr.readback == enum_cls(1)
 
     def test_1d_waveform(
         self, tango_controller_api: AssertableControllerAPI, tango_context

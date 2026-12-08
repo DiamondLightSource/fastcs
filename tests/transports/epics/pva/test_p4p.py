@@ -1,6 +1,5 @@
 import asyncio
 import enum
-from dataclasses import dataclass
 from datetime import datetime
 from multiprocessing import Queue
 from unittest.mock import ANY
@@ -13,13 +12,26 @@ from p4p import Value
 from p4p.client.asyncio import Context
 from p4p.client.thread import Context as ThreadContext
 from p4p.nt import NTTable
+from pytest_mock import MockerFixture
 
-from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrRW, AttrW
+from fastcs.attributes import AttrR, AttrRW, AttrW
 from fastcs.controllers import Controller, ControllerVector
-from fastcs.datatypes import Array1D, DType_T, Limits, NumericLimits, Table
+from fastcs.datatypes import Array1D, Limits, NumericLimits, Table
 from fastcs.launch import FastCS
 from fastcs.methods import command
+from fastcs.transports.epics.pva._pv_handlers import (
+    WritePvHandler,
+    _post_with_alarm_states,
+    make_shared_write_pv,
+)
 from fastcs.transports.epics.pva.transport import EpicsPVATransport
+from fastcs.transports.epics.pva.types import (
+    Severity,
+    Status,
+    cast_to_p4p_value,
+    p4p_alarm_states,
+)
+from fastcs.transports.epics.util import pv_prefix_from_path
 
 
 @pytest.mark.asyncio
@@ -66,6 +78,10 @@ async def test_ioc(p4p_subprocess: tuple[str, Queue]):
     assert child_pvi["display"] == {"description": "some sub controller"}
     assert child_pvi["value"] == {
         "c": {"w": f"{pv_prefix}:Child:1:C"},
+        "clamped": {
+            "w": f"{pv_prefix}:Child:1:Clamped",
+            "r": f"{pv_prefix}:Child:1:Clamped_RBV",
+        },
         "d": {"x": f"{pv_prefix}:Child:1:D"},
         "e": {"r": f"{pv_prefix}:Child:1:E"},
         "f": {"w": f"{pv_prefix}:Child:1:F", "r": f"{pv_prefix}:Child:1:F_RBV"},
@@ -74,6 +90,9 @@ async def test_ioc(p4p_subprocess: tuple[str, Queue]):
         "i": {"x": f"{pv_prefix}:Child:1:I"},
         "j": {"r": f"{pv_prefix}:Child:1:J"},
     }
+
+    assert await ctxt.get(f"{pv_prefix}:Child:1:Clamped_RBV") == 5
+    assert await ctxt.get(f"{pv_prefix}:Child:1:Clamped") == 5  # Setpoint is synced
 
 
 @pytest.mark.asyncio
@@ -225,18 +244,13 @@ async def test_numeric_alarms(p4p_subprocess: tuple[str, Queue]):
 
 
 def test_alarms_set_if_put_fails():
-    @dataclass
-    class SimpleAttributeIORef(AttributeIORef):
-        pass
-
-    class SimpleAttributeIO(AttributeIO[DType_T, SimpleAttributeIORef]):
-        async def send(self, attr: AttrW[DType_T, SimpleAttributeIORef], value):
-            raise ValueError("Failed")
+    async def fail(value: int) -> None:
+        raise ValueError("Failed")
 
     class SomeController(Controller):
-        a = AttrW(int, io_ref=SimpleAttributeIORef())
+        a = AttrW(setter=fail)
 
-    controller = SomeController(ios=[SimpleAttributeIO()])
+    controller = SomeController()
     pv_prefix = str(uuid4())
     fastcs = make_fastcs(pv_prefix, controller)
 
@@ -254,6 +268,40 @@ def test_alarms_set_if_put_fails():
             )
     finally:
         serve.cancel()
+
+
+@pytest.mark.asyncio
+async def test_successful_set_clears_alarm_from_failed_put():
+    attribute = AttrW(Array1D[np.int32])
+    pv = make_shared_write_pv(attribute)
+    _post_with_alarm_states(
+        pv,
+        attribute.dtype,
+        attribute.setpoint,
+        p4p_alarm_states(Severity.MAJOR, Status.RECORD, "Failed"),
+    )
+
+    await attribute.set(np.array([1, 2], dtype=np.int32))
+
+    assert pv.current().raw["alarm.severity"] == Severity.NO_ALARM
+
+
+@pytest.mark.asyncio
+async def test_successful_put_of_unchanged_setpoint_clears_alarm(
+    mocker: MockerFixture,
+):
+    setter = mocker.AsyncMock(side_effect=[ValueError("Failed"), None])
+    attribute = AttrW(float, setter=setter)
+    pv = make_shared_write_pv(attribute)
+    handler = WritePvHandler(attribute)
+    op = mocker.MagicMock()
+    op.value.return_value = cast_to_p4p_value(attribute, 7.0)
+
+    await handler.put(pv, op)
+    assert pv.current()["alarm.severity"] == Severity.MAJOR
+
+    await handler.put(pv, op)
+    assert pv.current()["alarm.severity"] == Severity.NO_ALARM
 
 
 def make_fastcs(pv_prefix: str, controller: Controller) -> FastCS:
@@ -720,3 +768,48 @@ def test_block_flag_waits_for_callback_completion():
         assert (
             pytest.approx((end - start).total_seconds(), abs=0.1) == expected_duration
         )
+
+
+@pytest.mark.asyncio
+async def test_setpoint_seeded_by_initial_poll_reaches_transport():
+    """The PVs must exist by the end of ``connect()``, not ``serve()``.
+
+    An ``AttrRW`` seeds its setpoint from its first readback (ADR 0020), and that
+    readback comes from the initial poll - which ``FastCS.serve`` runs *before* it
+    gathers the transports' ``serve()`` coroutines. A PV built in ``serve()`` would
+    miss the seed and keep serving the datatype default, so the setpoint PV read
+    ``0`` while ``attribute.setpoint`` read the seeded value.
+    """
+
+    class SeedController(Controller):
+        def __init__(self):
+            super().__init__()
+            self.a = AttrRW(getter=self.get_a)
+
+        async def get_a(self) -> int:
+            return 10
+
+    controller = SeedController()
+    controller.set_path([str(uuid4())])
+    await controller.initialise()
+    controller.post_initialise()
+    controller_api, _, initial_coros = controller.create_api_and_tasks()
+
+    attribute = controller_api.attributes["a"]
+    assert isinstance(attribute, AttrRW)
+
+    transport = EpicsPVATransport()
+    transport.connect(controller_apis=[controller_api], loop=asyncio.get_running_loop())
+
+    # Nothing has awaited transport.serve() at this point - as in FastCS.serve()
+    for coro in initial_coros:
+        await coro()
+
+    assert attribute.setpoint == 10
+
+    serve = asyncio.create_task(transport.serve())
+    try:
+        pv_prefix = pv_prefix_from_path(controller_api.path)
+        assert await Context("pva").get(f"{pv_prefix}:A") == 10
+    finally:
+        serve.cancel()
