@@ -165,7 +165,15 @@ def make_shared_write_pv(attribute: AttrW) -> SharedPV:
 
     async def set_setpoint(value):
         tracer.log_event("PV set setpoint", topic=attribute, value=value)
-        shared_pv.post(cast_to_p4p_value(attribute, value))
+        p4p_value = cast_to_p4p_value(attribute, value)
+        if isinstance(p4p_value, Value):
+            shared_pv.post(p4p_value)
+        else:
+            # Enum and array values carry no alarm fields, so clear any alarm left
+            # by a failed put explicitly
+            _post_with_alarm_states(
+                shared_pv, attribute.dtype, p4p_value, p4p_alarm_states()
+            )
 
     # Mirror the attribute's setpoint whenever it changes, however it changed - a
     # put on this PV, a put on another transport, or the device reporting its own

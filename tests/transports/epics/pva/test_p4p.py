@@ -18,7 +18,12 @@ from fastcs.controllers import Controller, ControllerVector
 from fastcs.datatypes import Array1D, Limits, NumericLimits, Table
 from fastcs.launch import FastCS
 from fastcs.methods import command
+from fastcs.transports.epics.pva._pv_handlers import (
+    _post_with_alarm_states,
+    make_shared_write_pv,
+)
 from fastcs.transports.epics.pva.transport import EpicsPVATransport
+from fastcs.transports.epics.pva.types import Severity, Status, p4p_alarm_states
 from fastcs.transports.epics.util import pv_prefix_from_path
 
 
@@ -256,6 +261,22 @@ def test_alarms_set_if_put_fails():
             )
     finally:
         serve.cancel()
+
+
+@pytest.mark.asyncio
+async def test_successful_set_clears_alarm_from_failed_put():
+    attribute = AttrW(Array1D[np.int32])
+    pv = make_shared_write_pv(attribute)
+    _post_with_alarm_states(
+        pv,
+        attribute.dtype,
+        attribute.setpoint,
+        p4p_alarm_states(Severity.MAJOR, Status.RECORD, "Failed"),
+    )
+
+    await attribute.set(np.array([1, 2], dtype=np.int32))
+
+    assert pv.current().raw["alarm.severity"] == Severity.NO_ALARM
 
 
 def make_fastcs(pv_prefix: str, controller: Controller) -> FastCS:
