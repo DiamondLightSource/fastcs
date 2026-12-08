@@ -47,8 +47,11 @@ The attribute owns the setpoint, and transports mirror it.
   shows after a failed write; the exception propagates so the transport puts the
   PV in alarm, and that alarm is what tells a client the write failed. Rolling back
   was rejected because two overlapping writes could each restore a stale value over
-  the other. A value rejected by validation or the control limits never reaches
-  the setpoint, since it is checked before anything is published.
+  the other. The value a setter returns has the same limitation: sets are not
+  serialised, so if an earlier write's setter returns after a later one's, its
+  clamped value replaces the later setpoint until the setpoint next changes. A value
+  rejected by validation or the control limits never reaches the setpoint, since it
+  is checked before anything is published.
 - A getter or setter can also drive the setpoint by returning
   `Update(readback=..., setpoint=...)` - the mechanism for a device that reports its
   own setpoint. `setpoint=None` (the default) leaves the cached setpoint alone.
