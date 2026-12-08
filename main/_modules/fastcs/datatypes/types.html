@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fastcs.datatypes.types &#8212; fastcs 0.14.6.dev1+g97f0ec2bd documentation</title>
+    <title>fastcs.datatypes.types &#8212; fastcs 0.14.6.dev2+gbaf7750de documentation</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
 
-    <script src="../../../_static/documentation_options.js?v=c9609754"></script>
+    <script src="../../../_static/documentation_options.js?v=159538dd"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -507,11 +507,9 @@
 <span class="sd">    AttrR(np.ndarray, array_dtype=np.int32, shape=(10, 10))</span>
 
 <span class="sd">.. note::</span>
-<span class="sd">    Using an array spelling in a controller&#39;s type hint for the attribute -</span>
-<span class="sd">    ``spectrum: AttrR[Array1D[np.int32]]`` - currently fails introspection, a</span>
-<span class="sd">    known bug. Until it is fixed, hint it with the bare attribute class::</span>
-
-<span class="sd">        spectrum: AttrR = AttrR(Array1D[np.int32], shape=(10,))</span>
+<span class="sd">    A controller type hint such as ``spectrum: AttrR[Array1D[np.int32]]`` is</span>
+<span class="sd">    checked against the attribute as ``np.ndarray`` only; its element type is</span>
+<span class="sd">    not checked.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
 
@@ -526,10 +524,9 @@
 <span class="sd">        AttrR(Table, structured_dtype=[(&quot;index&quot;, np.int32), (&quot;value&quot;, np.float64)])</span>
 
 <span class="sd">    .. note::</span>
-<span class="sd">        Using ``Table`` in a controller&#39;s type hint for the attribute -</span>
-<span class="sd">        ``results: AttrR[Table]`` - currently fails introspection, a known bug.</span>
-<span class="sd">        Until it is fixed, hint it with the bare attribute class:</span>
-<span class="sd">        ``results: AttrR = AttrR(Table, ...)``.</span>
+<span class="sd">        A controller type hint such as ``results: AttrR[Table]`` is checked</span>
+<span class="sd">        against the attribute as ``np.ndarray`` only; its columns are not</span>
+<span class="sd">        checked.</span>
 
 <span class="sd">    See https://numpy.org/devdocs/user/basics.rec.html for structured dtypes.</span>
 <span class="sd">    &quot;&quot;&quot;</span></div>
