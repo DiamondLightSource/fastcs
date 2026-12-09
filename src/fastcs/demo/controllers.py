@@ -69,7 +69,7 @@ class TemperatureControllerAttributeIO(
 class TemperatureController(Controller):
     ramp_rate = AttrRW(float, io_ref=TemperatureControllerAttributeIORef(name="R"))
     power = AttrR(float, io_ref=TemperatureControllerAttributeIORef(name="P"))
-    voltages = AttrR(Array1D[np.int32], shape=(4,))
+    voltages = AttrR(Array1D[np.float64], shape=(4,))
 
     def __init__(self, settings: TemperatureControllerSettings) -> None:
         self.connection = IPConnection()
