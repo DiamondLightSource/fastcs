@@ -1,0 +1,25 @@
+``fastcs.datatypes``
+====================
+
+.. automodule:: fastcs.datatypes
+    :members:
+
+    
+    
+    .. rubric:: Submodules
+
+    .. autosummary::
+        :toctree:
+        :template: custom-module-template.rst
+        :recursive:
+    
+        limits
+        meta
+        types
+        validation
+    
+    
+
+    
+    
+    

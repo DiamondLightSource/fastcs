@@ -1,0 +1,945 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Datatypes &#8212; fastcs 0.15.1a1 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=3fefa004" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="../_static/documentation_options.js?v=5475baf0"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=30646c52"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="../_static/togglebutton.js?v=1ae7504c"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'explanations/datatypes';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.16.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://DiamondLightSource.github.io/fastcs/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.15.1a1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <link rel="icon" href="../_static/fastcs.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Architectural Decision Records" href="decisions.html" />
+    <link rel="prev" title="Controllers" href="controllers.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.15.1a1" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/fastcs.svg" class="logo__image only-light" alt=""/>
+    <img src="../_static/fastcs.svg" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">fastcs</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../how-to.html">
+    How-to Guides
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../explanations.html">
+    Explanations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DiamondLightSource/fastcs" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/fastcs" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fas fa-cube fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">PyPI</span></a>
+        </li>
+</ul></div>
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../how-to.html">
+    How-to Guides
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../explanations.html">
+    Explanations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DiamondLightSource/fastcs" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/fastcs" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fas fa-cube fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">PyPI</span></a>
+        </li>
+</ul></div>
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="controllers.html">Controllers</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Datatypes</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="decisions.html">Architectural Decision Records</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0001-record-architecture-decisions.html">1. Record architecture decisions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0002-switched-to-python-copier-template.html">2. Adopt python-copier-template for project structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0003-controller-initialization-on-main-event-loop.html">3. Controller Initialization on Main Event Loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0004-backend-to-transport-refactoring.html">4. Rename Backend to Transport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0005-background-thread-removal.html">5. Remove Background Thread from Backend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0006-controller-api-abstraction-layer.html">6. Create ControllerAPI Abstraction Layer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0007-transport-consolidation.html">7. Merge TransportAdapter and TransportOptions into Transport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0008-transport-dependencies-as-optional-extras.html">8. Split Transport Dependencies into Optional Extras</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0009-handler-to-attribute-io-pattern.html">9. Replace Handler with AttributeIO/AttributeIORef Pattern</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0010-subcontroller-removal.html">10. Remove SubController Class</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0011-controller-vector-implementation.html">11. Introduce ControllerVector for Indexed Sub-Controllers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decisions/0012-attribute-io-naming-convention.html">12. AttributeIO and AttributeIORef Naming Convention</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="transports.html">Transports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="what-is-fastcs.html">What is FastCS?</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../explanations.html" class="nav-link">Explanations</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Datatypes</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="datatypes">
+<h1>Datatypes<a class="headerlink" href="#datatypes" title="Link to this heading">#</a></h1>
+<p>An attribute’s datatype is a <strong>python type</strong>. Everything else that describes the
+attribute - precision, units, limits, array shape - is <strong>metadata</strong>, passed as
+keyword arguments and held on the attribute as <code class="docutils literal notranslate"><span class="pre">attr.meta</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrRW</span>
+
+<span class="n">temperature</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;degC&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Where <code class="docutils literal notranslate"><span class="pre">attr.dtype</span></code> is <code class="docutils literal notranslate"><span class="pre">float</span></code>, and <code class="docutils literal notranslate"><span class="pre">attr.meta</span></code> is a plain typed dict.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">temperature</span><span class="o">.</span><span class="n">meta</span> <span class="c1"># {&#39;precision&#39;: 3, &#39;units&#39;: &#39;degC&#39;}</span>
+</pre></div>
+</div>
+<section id="supported-types">
+<h2>Supported Types<a class="headerlink" href="#supported-types" title="Link to this heading">#</a></h2>
+<p>FastCS defines <code class="docutils literal notranslate"><span class="pre">DType</span></code> as the union of supported python types:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">DType</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="nb">int</span>
+    <span class="o">|</span> <span class="nb">float</span>
+    <span class="o">|</span> <span class="nb">bool</span>
+    <span class="o">|</span> <span class="nb">str</span>
+    <span class="o">|</span> <span class="n">enum</span><span class="o">.</span><span class="n">Enum</span>  <span class="c1"># any Enum subclass</span>
+    <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>  <span class="c1"># Array1D / Table</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="scalar-datatypes">
+<h2>Scalar Datatypes<a class="headerlink" href="#scalar-datatypes" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">bool</span></code> and <code class="docutils literal notranslate"><span class="pre">str</span></code> are used directly. Which metadata each accepts is
+given by its <code class="docutils literal notranslate"><span class="pre">*Meta</span></code> typed dict:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Datatype</p></th>
+<th class="head"><p>Metadata</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">group</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">group</span></code>, <code class="docutils literal notranslate"><span class="pre">units</span></code>, <code class="docutils literal notranslate"><span class="pre">limits</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">group</span></code>, <code class="docutils literal notranslate"><span class="pre">units</span></code>, <code class="docutils literal notranslate"><span class="pre">limits</span></code>, <code class="docutils literal notranslate"><span class="pre">precision</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">group</span></code>, <code class="docutils literal notranslate"><span class="pre">length</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">precision</span></code> is the number of decimal places a float is rounded to and displayed
+with; it defaults to 2. <code class="docutils literal notranslate"><span class="pre">length</span></code> truncates a string during validation, and is
+also a hint to transports sizing their records - the EPICS CA transport uses it
+for string waveform records.</p>
+<p>The constructors are overloaded per datatype, so metadata a datatype has no use
+for is a type error rather than a field silently ignored:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">AttrRW</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>  <span class="c1"># fine</span>
+<span class="n">AttrRW</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>    <span class="c1"># type error, and raises at construction</span>
+</pre></div>
+</div>
+</section>
+<section id="enum-datatype">
+<h2>Enum Datatype<a class="headerlink" href="#enum-datatype" title="Link to this heading">#</a></h2>
+<p>An <code class="docutils literal notranslate"><span class="pre">enum.Enum</span></code> subclass is used directly as the datatype; the choices come from
+the class, so there is no metadata to give:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrR</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">DetectorStatus</span><span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">StrEnum</span><span class="p">):</span>
+    <span class="n">Idle</span> <span class="o">=</span> <span class="s2">&quot;IDLE_STATE&quot;</span>
+    <span class="n">Running</span> <span class="o">=</span> <span class="s2">&quot;RUNNING_STATE&quot;</span>
+    <span class="n">Error</span> <span class="o">=</span> <span class="s2">&quot;ERROR_STATE&quot;</span>
+
+<span class="n">status</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">DetectorStatus</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>FastCS uses enum <strong>member names</strong> (not values) when exposing choices to transports and
+PVI. This means member names are the user-friendly UI strings while values are the
+strings sent to the device. For the enum above, clients see the choices as
+<code class="docutils literal notranslate"><span class="pre">[&quot;Idle&quot;,</span> <span class="pre">&quot;Running&quot;,</span> <span class="pre">&quot;Error&quot;]</span></code>.</p>
+<p>For UI strings with spaces, use the functional <code class="docutils literal notranslate"><span class="pre">enum.Enum</span></code> API with a dict:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
+
+<span class="n">DetectorStatus</span> <span class="o">=</span> <span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">(</span>
+    <span class="s2">&quot;DetectorStatus&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;Run Finished&quot;</span><span class="p">:</span> <span class="s2">&quot;RUN_FINISHED&quot;</span><span class="p">,</span> <span class="s2">&quot;In Progress&quot;</span><span class="p">:</span> <span class="s2">&quot;IN_PROGRESS&quot;</span><span class="p">}</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Clients will see the choices as <code class="docutils literal notranslate"><span class="pre">[&quot;Run</span> <span class="pre">Finished&quot;,</span> <span class="pre">&quot;In</span> <span class="pre">Progress&quot;]</span></code>.</p>
+</div>
+</section>
+<section id="array-datatypes">
+<h2>Array Datatypes<a class="headerlink" href="#array-datatypes" title="Link to this heading">#</a></h2>
+<section id="array1d">
+<h3>Array1D<a class="headerlink" href="#array1d" title="Link to this heading">#</a></h3>
+<p>For homogeneous numpy arrays. The element type rides on the datatype itself, and
+the maximum shape is metadata:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Array1D</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">[</span><span class="n">NumpyScalar_T</span><span class="p">]]</span>
+<span class="sd">&quot;&quot;&quot;A one dimensional numpy array, subscripted with its element type.</span>
+
+<span class="sd">``Array1D[np.int32]`` is both the type hint for an array attribute and the</span>
+<span class="sd">datatype passed to its constructor - the element type is read straight off the</span>
+<span class="sd">subscript, so it does not have to be repeated in the metadata::</span>
+
+<span class="sd">    AttrR(Array1D[np.int32], shape=(10,))</span>
+
+<span class="sd">``shape`` may be left off entirely to take the default; numpy&#39;s own</span>
+<span class="sd">``npt.NDArray[np.int32]`` is the same spelling with an unbounded shape and is</span>
+<span class="sd">accepted wherever `Array1D` is::</span>
+
+<span class="sd">    AttrR(npt.NDArray[np.int32])</span>
+
+<span class="sd">Arrays of higher rank have no ophyd-async-compatible spelling; write them as</span>
+<span class="sd">``np.ndarray`` with an explicit ``array_dtype``::</span>
+
+<span class="sd">    AttrR(np.ndarray, array_dtype=np.int32, shape=(10, 10))</span>
+
+<span class="sd">.. note::</span>
+<span class="sd">    A controller type hint such as ``spectrum: AttrR[Array1D[np.int32]]`` is</span>
+<span class="sd">    checked against the attribute as ``np.ndarray`` only; its element type is</span>
+<span class="sd">    not checked.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">npt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrR</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Array1D</span>
+
+<span class="n">spectrum</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">Array1D</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1000</span><span class="p">,))</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">])</span>  <span class="c1"># numpy&#39;s own spelling, default shape</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">AttrR</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">array_dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint16</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Validation ensures the array fits within the declared shape and has the correct
+element type. <code class="docutils literal notranslate"><span class="pre">shape</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">(2000,)</span></code>.</p>
+</section>
+<section id="table">
+<h3>Table<a class="headerlink" href="#table" title="Link to this heading">#</a></h3>
+<p>For structured numpy arrays with named columns:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Table</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;A structured (&quot;record&quot;) numpy array, one field per column.</span>
+
+<span class="sd">    Both the type hint and the datatype for a table attribute; the columns are</span>
+<span class="sd">    given as the ``structured_dtype`` metadata::</span>
+
+<span class="sd">        AttrR(Table, structured_dtype=[(&quot;index&quot;, np.int32), (&quot;value&quot;, np.float64)])</span>
+
+<span class="sd">    .. note::</span>
+<span class="sd">        A controller type hint such as ``results: AttrR[Table]`` is checked</span>
+<span class="sd">        against the attribute as ``np.ndarray`` only; its columns are not</span>
+<span class="sd">        checked.</span>
+
+<span class="sd">    See https://numpy.org/devdocs/user/basics.rec.html for structured dtypes.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">structured_dtype</span></code> metadata is a list of <code class="docutils literal notranslate"><span class="pre">(name,</span> <span class="pre">dtype)</span></code> tuples following
+numpy’s structured array conventions.</p>
+</section>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
+<p>Numeric limits are nested rather than flat, in four categories aligned with the
+bluesky event-model:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NumericLimits</span><span class="p">(</span><span class="n">Generic</span><span class="p">[</span><span class="n">Numeric_T</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The four categories of limit on a numeric attribute.</span>
+
+<span class="sd">    All four are optional and are resolved on construction, so that after</span>
+<span class="sd">    construction every category holds a `Limits`:</span>
+
+<span class="sd">    - supply no ranges and all four are unbounded;</span>
+<span class="sd">    - a ``display`` range with no ``control`` range gives ``control`` the</span>
+<span class="sd">      display range - what a device may be driven to defaults to what it is</span>
+<span class="sd">      shown as spanning;</span>
+<span class="sd">    - an ``alarm`` range with no ``warning`` range gives ``warning`` the alarm</span>
+<span class="sd">      range - a device will alarm without warning</span>
+<span class="sd">    - supplying both asserts that ``warning`` lies within ``alarm``, since a</span>
+<span class="sd">      warning outside the alarm range could never be the milder condition.</span>
+
+<span class="sd">    &gt;&gt;&gt; limits = NumericLimits(display=Limits(0.0, 10.0))</span>
+<span class="sd">    &gt;&gt;&gt; limits.control</span>
+<span class="sd">    Limits(low=0.0, high=10.0)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">control</span><span class="p">:</span> <span class="n">Limits</span><span class="p">[</span><span class="n">Numeric_T</span><span class="p">]</span> <span class="o">=</span> <span class="n">UNBOUNDED</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The range the attribute may be driven to&quot;&quot;&quot;</span>
+    <span class="n">display</span><span class="p">:</span> <span class="n">Limits</span><span class="p">[</span><span class="n">Numeric_T</span><span class="p">]</span> <span class="o">=</span> <span class="n">UNBOUNDED</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The range the attribute is displayed over&quot;&quot;&quot;</span>
+    <span class="n">warning</span><span class="p">:</span> <span class="n">Limits</span><span class="p">[</span><span class="n">Numeric_T</span><span class="p">]</span> <span class="o">=</span> <span class="n">UNBOUNDED</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The range outside which the attribute is in a warning state&quot;&quot;&quot;</span>
+    <span class="n">alarm</span><span class="p">:</span> <span class="n">Limits</span><span class="p">[</span><span class="n">Numeric_T</span><span class="p">]</span> <span class="o">=</span> <span class="n">UNBOUNDED</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The range outside which the attribute is in alarm&quot;&quot;&quot;</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dtype</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="nb">type</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;``int`` if every range is int-valued, otherwise ``float``.&quot;&quot;&quot;</span>
+        <span class="n">ranges</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">control</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">display</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">warning</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">alarm</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">limits</span><span class="o">.</span><span class="n">dtype</span> <span class="ow">is</span> <span class="nb">int</span> <span class="k">for</span> <span class="n">limits</span> <span class="ow">in</span> <span class="n">ranges</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">int</span>
+        <span class="k">return</span> <span class="nb">float</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">control</span> <span class="o">==</span> <span class="n">UNBOUNDED</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">display</span> <span class="o">!=</span> <span class="n">UNBOUNDED</span><span class="p">:</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;control&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">display</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">warning</span> <span class="o">==</span> <span class="n">UNBOUNDED</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">alarm</span> <span class="o">!=</span> <span class="n">UNBOUNDED</span><span class="p">:</span>
+            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;warning&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">alarm</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">alarm</span> <span class="o">!=</span> <span class="n">UNBOUNDED</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">alarm</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">warning</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Warning limits </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">warning</span><span class="si">}</span><span class="s2"> are not within alarm limits &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alarm</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrRW</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Limits</span><span class="p">,</span> <span class="n">NumericLimits</span>
+
+<span class="n">temperature</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span>
+    <span class="nb">float</span><span class="p">,</span>
+    <span class="n">units</span><span class="o">=</span><span class="s2">&quot;degC&quot;</span><span class="p">,</span>
+    <span class="n">limits</span><span class="o">=</span><span class="n">NumericLimits</span><span class="p">(</span>
+        <span class="n">control</span><span class="o">=</span><span class="n">Limits</span><span class="p">(</span><span class="o">-</span><span class="mf">273.15</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">),</span>  <span class="c1"># what it may be driven to</span>
+        <span class="n">display</span><span class="o">=</span><span class="n">Limits</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">500.0</span><span class="p">),</span>       <span class="c1"># what it is shown as spanning</span>
+        <span class="n">alarm</span><span class="o">=</span><span class="n">Limits</span><span class="p">(</span><span class="o">-</span><span class="mf">50.0</span><span class="p">,</span> <span class="mf">200.0</span><span class="p">),</span>       <span class="c1"># outside this it is in alarm</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Only the <strong>control</strong> range rejects values; however, <strong>display</strong> limits are used as <strong>control</strong> limits if <strong>control</strong> limits are not provided. Display, alarm and warning are served
+to clients - EPICS <code class="docutils literal notranslate"><span class="pre">LOPR</span></code>/<code class="docutils literal notranslate"><span class="pre">HOPR</span></code> and <code class="docutils literal notranslate"><span class="pre">DRVL</span></code>/<code class="docutils literal notranslate"><span class="pre">DRVH</span></code>, Tango’s attribute
+properties, the PVA display and alarm structures - but do not constrain a write.</p>
+</section>
+<section id="validation">
+<h2>Validation<a class="headerlink" href="#validation" title="Link to this heading">#</a></h2>
+<section id="numeric-limits">
+<h3>Numeric limits<a class="headerlink" href="#numeric-limits" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Limits</span><span class="p">,</span> <span class="n">Meta</span><span class="p">,</span> <span class="n">NumericLimits</span><span class="p">,</span> <span class="n">validate_value</span>
+
+<span class="n">meta</span> <span class="o">=</span> <span class="n">Meta</span><span class="p">(</span><span class="n">limits</span><span class="o">=</span><span class="n">NumericLimits</span><span class="p">(</span><span class="n">control</span><span class="o">=</span><span class="n">Limits</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">)))</span>
+
+<span class="n">validate_value</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">meta</span><span class="p">,</span> <span class="mf">50.0</span><span class="p">)</span>   <span class="c1"># Returns 50.0</span>
+<span class="n">validate_value</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">meta</span><span class="p">,</span> <span class="o">-</span><span class="mf">10.0</span><span class="p">)</span>  <span class="c1"># Raises ValueError: &quot;Value -10.0 is less than minimum 0.0&quot;</span>
+<span class="n">validate_value</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">meta</span><span class="p">,</span> <span class="mf">150.0</span><span class="p">)</span>  <span class="c1"># Raises ValueError: &quot;Value 150.0 is greater than maximum 100.0&quot;</span>
+</pre></div>
+</div>
+</section>
+<section id="type-coercion">
+<h3>Type Coercion<a class="headerlink" href="#type-coercion" title="Link to this heading">#</a></h3>
+<p>Values are coerced to the datatype:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Meta</span><span class="p">,</span> <span class="n">validate_value</span>
+
+<span class="n">validate_value</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">Meta</span><span class="p">(),</span> <span class="s2">&quot;42&quot;</span><span class="p">)</span>     <span class="c1"># Returns 42 (str -&gt; int)</span>
+<span class="n">validate_value</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">Meta</span><span class="p">(),</span> <span class="mf">3.7</span><span class="p">)</span>      <span class="c1"># Returns 3 (float -&gt; int, truncated)</span>
+<span class="n">validate_value</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">Meta</span><span class="p">(),</span> <span class="s2">&quot;3.14&quot;</span><span class="p">)</span> <span class="c1"># Returns 3.14 (str -&gt; float)</span>
+<span class="n">validate_value</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">Meta</span><span class="p">(),</span> <span class="mi">42</span><span class="p">)</span>     <span class="c1"># Returns 42.0 (int -&gt; float)</span>
+</pre></div>
+</div>
+</section>
+<section id="when-validation-runs">
+<h3>When Validation Runs<a class="headerlink" href="#when-validation-runs" title="Link to this heading">#</a></h3>
+<p>Validation runs automatically when:</p>
+<ol class="arabic simple">
+<li><p><strong>Attribute update</strong>: <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">attr.update(value)</span></code> validates before storing</p></li>
+<li><p><strong>Put request</strong>: <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">attr.put(value)</span></code> validates before sending to device</p></li>
+<li><p><strong>Initial value</strong>: Values passed to <code class="docutils literal notranslate"><span class="pre">initial_value</span></code> are validated on creation</p></li>
+</ol>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.attributes</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttrRW</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastcs.datatypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">Limits</span><span class="p">,</span> <span class="n">NumericLimits</span>
+
+<span class="n">attr</span> <span class="o">=</span> <span class="n">AttrRW</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">limits</span><span class="o">=</span><span class="n">NumericLimits</span><span class="p">(</span><span class="n">control</span><span class="o">=</span><span class="n">Limits</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">)),</span> <span class="n">initial_value</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+
+<span class="c1"># Updates are validated</span>
+<span class="k">await</span> <span class="n">attr</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>    <span class="c1"># OK</span>
+<span class="k">await</span> <span class="n">attr</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="mi">15</span><span class="p">)</span>   <span class="c1"># Raises ValueError</span>
+
+<span class="c1"># Puts are validated</span>
+<span class="k">await</span> <span class="n">attr</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>       <span class="c1"># OK</span>
+<span class="k">await</span> <span class="n">attr</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>      <span class="c1"># Raises ValueError</span>
+</pre></div>
+</div>
+<p>Metadata itself is validated when the attribute is built, so a field that the
+datatype has no use for fails fast even when it arrived without a static check -
+from a declarative extras object, say:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">AttrR</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="c1"># TypeError: &#39;precision&#39; is not valid metadata for str attribute - valid fields</span>
+<span class="c1"># are description, group, length</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="transport-handling">
+<h2>Transport Handling<a class="headerlink" href="#transport-handling" title="Link to this heading">#</a></h2>
+<p>Transports are responsible for serializing values appropriately for their
+protocol, and each must handle every supported datatype. They dispatch on
+<code class="docutils literal notranslate"><span class="pre">attr.dtype</span></code> and read what they serve from <code class="docutils literal notranslate"><span class="pre">attr.meta</span></code>:</p>
+<ul class="simple">
+<li><p>Scalars (<code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">bool</span></code>, <code class="docutils literal notranslate"><span class="pre">str</span></code>) serialize directly</p></li>
+<li><p>Enum values are typically serialized as integers (index) or strings (name)</p></li>
+<li><p>Arrays and tables are serialized as lists or protocol-specific array types</p></li>
+</ul>
+<p>An array and a table are both held as <code class="docutils literal notranslate"><span class="pre">np.ndarray</span></code>; what separates them is that a
+table’s metadata names its columns, so a transport that needs to tell them apart
+checks for <code class="docutils literal notranslate"><span class="pre">structured_dtype</span></code> in <code class="docutils literal notranslate"><span class="pre">attr.meta</span></code>.</p>
+</section>
+<section id="adding-a-datatype">
+<h2>Adding a Datatype<a class="headerlink" href="#adding-a-datatype" title="Link to this heading">#</a></h2>
+<p>A datatype is a python type in <code class="docutils literal notranslate"><span class="pre">DType</span></code>, so adding one means widening that union
+and amending the logic that dispatch on it:</p>
+<ol class="arabic simple">
+<li><p>Add the type to <code class="docutils literal notranslate"><span class="pre">DType</span></code> in <code class="docutils literal notranslate"><span class="pre">fastcs.datatypes.types</span></code>, and to <code class="docutils literal notranslate"><span class="pre">resolve_datatype</span></code></p></li>
+<li><p>Add a <code class="docutils literal notranslate"><span class="pre">*Meta</span></code> typed dict for the metadata it accepts, and map the datatype to
+it in <code class="docutils literal notranslate"><span class="pre">meta_class_for_dtype</span></code></p></li>
+<li><p>Handle it in <code class="docutils literal notranslate"><span class="pre">validate_value</span></code>, <code class="docutils literal notranslate"><span class="pre">default_value</span></code> and <code class="docutils literal notranslate"><span class="pre">values_equal</span></code></p></li>
+<li><p>Add an overload to each of <code class="docutils literal notranslate"><span class="pre">AttrR</span></code>, <code class="docutils literal notranslate"><span class="pre">AttrW</span></code> and <code class="docutils literal notranslate"><span class="pre">AttrRW</span></code> so its metadata is
+statically checked</p></li>
+<li><p>Handle it in each transport</p></li>
+</ol>
+<p>Metadata alone needs much less: a new field on an existing <code class="docutils literal notranslate"><span class="pre">*Meta</span></code> is picked up
+by <code class="docutils literal notranslate"><span class="pre">validate_meta</span></code> automatically, and only the transports that serve it change.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="controllers.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Controllers</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="decisions.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Architectural Decision Records</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#supported-types">Supported Types</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scalar-datatypes">Scalar Datatypes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#enum-datatype">Enum Datatype</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#array-datatypes">Array Datatypes</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#array1d">Array1D</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#table">Table</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limits">Limits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validation">Validation</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#numeric-limits">Numeric limits</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#type-coercion">Type Coercion</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#when-validation-runs">When Validation Runs</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transport-handling">Transport Handling</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-a-datatype">Adding a Datatype</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/DiamondLightSource/fastcs/edit/0.15.1a1/docs/explanations/datatypes.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+  <div role="note" aria-label="source link">
+    <h3>This Page</h3>
+    <ul class="this-page-menu">
+      <li><a href="../_sources/explanations/datatypes.md.txt"
+            rel="nofollow">Show Source</a></li>
+    </ul>
+   </div></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.16.1.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
