@@ -88,10 +88,32 @@ When a connection is marked down, FastCS:
 4. After `reconnect_attempts` failed tries, stops with a `ReconnectFailedError`.
 
 If the new introspection has different fields or keys from the one the controllers were
-built from, FastCS stops with an `IntrospectionMismatchError`. Changed values are fine.
+built from, FastCS stops with an `IntrospectionMismatchError`. By default changed values
+are fine.
 
 Both are a `FastCSError`: FastCS shuts down, so that it can be restarted and build its
 controllers again.
+
+### Detecting a changed device
+
+After each reconnect, FastCS calls the connection's `introspection_changed()` with the
+new introspection. By default it compares only the shape: dataclass and model fields,
+dict keys and list lengths. Values are left out, so readings or counters in the
+introspection don't stop FastCS on every reconnect.
+
+The shape isn't always enough. A device that reports a parameter's type as a string, or
+its enum choices as a list, can change those without changing the shape, leaving
+controllers with the wrong attributes. Override `introspection_changed()` to compare
+more, using `self.introspection` for the original:
+
+```python
+class OdinConnection(HTTPConnection[OdinIntrospection]):
+    def introspection_changed(self, introspection: OdinIntrospection) -> bool:
+        # Parameter types matter as well as names
+        return introspection.parameters != self.introspection.parameters
+```
+
+Return `True` to stop with an `IntrospectionMismatchError`.
 
 ### Checking the device answers
 

@@ -73,6 +73,34 @@ async def test_introspection_changing_structure_on_reconnect_is_fatal():
     await runner.stop()
 
 
+class ValueCheckingConnection(IntrospectingConnection):
+    def __init__(self) -> None:
+        self.introspections = 0
+
+    async def introspect(self) -> Introspection[DeviceIntrospection]:
+        self.introspections += 1
+        if self.introspections == 1:
+            return Introspection(DeviceIntrospection({"gain": 2}))
+        return Introspection(DeviceIntrospection({"gain": 3}))
+
+    def introspection_changed(self, introspection: DeviceIntrospection) -> bool:
+        return introspection != self.introspection
+
+
+@pytest.mark.asyncio
+async def test_overridden_introspection_changed_catches_changed_values():
+    connection = ValueCheckingConnection()
+    runner = await ControllerRunner.build(
+        [ControllerSpec("A", IntrospectedController, connection)]
+    )
+    await runner.start()
+
+    connection.state.mark_down()
+    with pytest.raises(IntrospectionMismatchError):
+        await asyncio.wait_for(runner.wait_for_fatal_error(), timeout=1)
+    await runner.stop()
+
+
 class PoppingController(Controller[IntrospectingConnection]):
     def __init__(self, connection: IntrospectingConnection) -> None:
         super().__init__(connection=connection)

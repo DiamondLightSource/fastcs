@@ -241,8 +241,25 @@ class Connection(ABC, Generic[IntrospectionT]):
         self._introspection_structure = _structure(value)
 
     def introspection_changed(self, introspection: IntrospectionT) -> bool:
-        """Whether an introspection's fields, keys or list lengths differ from those
-        of the one this connection was opened with"""
+        """Whether an introspection differs from the one this connection was opened
+        with, so the controllers built from it are out of date. Called after each
+        reconnect.
+
+        By default only fields, keys and list lengths are compared, not values.
+        Override it to compare more, e.g. types the device reports as strings.
+
+        Example::
+
+            def introspection_changed(self, introspection: OdinIntrospection) -> bool:
+                return introspection.parameters != self.introspection.parameters
+
+        Args:
+            introspection: The value from ``introspect`` after the reconnect
+
+        Returns:
+            True if the controllers need to be built again
+
+        """
         return _structure(introspection) != self._introspection_structure
 
     @abstractmethod
