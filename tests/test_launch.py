@@ -14,7 +14,6 @@ from fastcs.attributes import AttrR
 from fastcs.connections import Connection, IPConnection
 from fastcs.control_system import FastCS
 from fastcs.controllers import Controller
-from fastcs.datatypes import Int
 from fastcs.exceptions import LaunchError
 from fastcs.launch import (
     _build_options_model,
@@ -48,7 +47,7 @@ class NotHinted(Controller):
 
 
 class IsHinted(Controller):
-    read = AttrR(Int())
+    read = AttrR(int)
 
     def __init__(self, arg: SomeConfig) -> None:
         super().__init__()
@@ -97,6 +96,12 @@ class Aliased(Controller):
 
     def __init__(self, arg: SomeConfig) -> None:
         super().__init__()
+
+
+class Jinja(Controller):
+    def __init__(self, arg: OtherConfig) -> None:
+        super().__init__()
+        self.config = arg
 
 
 runner = CliRunner()
@@ -454,3 +459,64 @@ def test_optional_connection_block_can_be_left_out(given: bool):
 
     [spec] = _controller_specs(options.controllers)  # type: ignore[attr-defined]
     assert ("aux" in spec.kwargs) is given
+
+
+def test_config_rendered_as_jinja_template(
+    mocker: MockerFixture, tmp_path, monkeypatch: pytest.MonkeyPatch
+):
+    """Environment variables referenced as `{{ env.VAR }}` in the config are
+    substituted before the YAML is parsed and passed to the controller."""
+    init_spy = mocker.spy(FastCS, "__init__")
+    mocker.patch("fastcs.launch.FastCS.run")
+    monkeypatch.setenv("IOC_NAME", "ioc-name-env")
+    monkeypatch.setenv("IP", "ip-env")
+    cfg = tmp_path / "templated.yaml"
+    cfg.write_text(
+        "controllers:\n"
+        "  - id: {{ env.IOC_NAME }}\n"
+        "    type: tests.Jinja\n"
+        "    address: {{ env.IP }}\n"
+        "transport:\n"
+        "  - rest: {}\n"
+    )
+    app = _launch(Jinja)
+    result = runner.invoke(app, ["run", str(cfg)])
+    assert result.exit_code == 0, result.output
+    (spec,) = init_spy.call_args.args[1]
+    assert spec.id == "ioc-name-env"
+    assert spec.kwargs["arg"] == OtherConfig(address="ip-env")
+
+
+def test_config_with_undefined_env_var_raises(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("IOC_NAME", "ioc-name-env")
+    monkeypatch.delenv("IP", raising=False)
+    cfg = tmp_path / "templated.yaml"
+    cfg.write_text(
+        "controllers:\n"
+        "  - id: {{ env.IOC_NAME }}\n"
+        "    type: tests.Jinja\n"
+        "    address: {{ env.IP }}\n"
+        "transport:\n"
+        "  - rest: {}\n"
+    )
+    app = _launch(Jinja)
+    result = runner.invoke(app, ["run", str(cfg)])
+    assert isinstance(result.exception, LaunchError)
+    assert "'dict object' has no attribute 'IP'" in str(result.exception)
+
+
+def test_config_with_invalid_jinja_syntax_raises(tmp_path):
+    cfg = tmp_path / "templated.yaml"
+    cfg.write_text(
+        "controllers:\n"
+        "  - id: {{ env.IOC_NAME\n"
+        "    type: tests.Jinja\n"
+        "transport:\n"
+        "  - rest: {}\n"
+    )
+    app = _launch(Jinja)
+    result = runner.invoke(app, ["run", str(cfg)])
+    assert isinstance(result.exception, LaunchError)
+    assert "line 3 as a Jinja template" in str(result.exception)

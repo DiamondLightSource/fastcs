@@ -9,7 +9,7 @@ import numpy as np
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrRW, AttrW
 from fastcs.connections import IPConnection
 from fastcs.controllers import Controller
-from fastcs.datatypes import Enum, Float, Int, Waveform
+from fastcs.datatypes import Array1D
 from fastcs.methods import command, scan
 
 NumberT = TypeVar("NumberT", int, float)
@@ -64,9 +64,9 @@ class TemperatureControllerAttributeIO(
 
 
 class TemperatureController(Controller[IPConnection]):
-    ramp_rate = AttrRW(Float(), io_ref=TemperatureControllerAttributeIORef(name="R"))
-    power = AttrR(Float(), io_ref=TemperatureControllerAttributeIORef(name="P"))
-    voltages = AttrR(Waveform(np.int32, shape=(4,)))
+    ramp_rate = AttrRW(float, io_ref=TemperatureControllerAttributeIORef(name="R"))
+    power = AttrR(float, io_ref=TemperatureControllerAttributeIORef(name="P"))
+    voltages = AttrR(Array1D[np.float64], shape=(4,))
 
     def __init__(
         self, sensor: IPConnection, settings: TemperatureControllerSettings
@@ -108,14 +108,16 @@ class TemperatureController(Controller[IPConnection]):
 
 
 class TemperatureRampController(Controller[IPConnection]):
-    start = AttrRW(Int(), io_ref=TemperatureControllerAttributeIORef(name="S"))
-    end = AttrRW(Int(), io_ref=TemperatureControllerAttributeIORef(name="E"))
-    enabled = AttrRW(
-        Enum(OnOffEnum), io_ref=TemperatureControllerAttributeIORef(name="N")
+    start = AttrRW(int, io_ref=TemperatureControllerAttributeIORef(name="S"))
+    end = AttrRW(int, io_ref=TemperatureControllerAttributeIORef(name="E"))
+    enabled = AttrRW(OnOffEnum, io_ref=TemperatureControllerAttributeIORef(name="N"))
+    target = AttrR(
+        float, precision=3, io_ref=TemperatureControllerAttributeIORef(name="T")
     )
-    target = AttrR(Float(prec=3), io_ref=TemperatureControllerAttributeIORef(name="T"))
-    actual = AttrR(Float(prec=3), io_ref=TemperatureControllerAttributeIORef(name="A"))
-    voltage = AttrR(Float(prec=3))
+    actual = AttrR(
+        float, precision=3, io_ref=TemperatureControllerAttributeIORef(name="A")
+    )
+    voltage = AttrR(float, precision=3)
 
     def __init__(self, index: int, sensor: IPConnection) -> None:
         suffix = f"{index:02d}"

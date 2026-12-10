@@ -1,11 +1,20 @@
 import enum
 
+import numpy as np
+import numpy.typing as npt
 import pytest
 
 from fastcs.attributes import AttrR, AttrRW
 from fastcs.controllers import Controller, ControllerSpec, ControllerVector
-from fastcs.datatypes import Bool, Enum, Float, Int
+from fastcs.datatypes import Array1D, Table
 from fastcs.methods import Command, Scan, command, scan
+
+
+class ArrayHintedController(Controller):
+    array: AttrR[Array1D[np.int32]]
+    nd_array: AttrR[npt.NDArray[np.int32]]
+    bare_array: AttrR[np.ndarray]
+    table: AttrR[Table]
 
 
 def test_controller_nesting():
@@ -30,7 +39,7 @@ def test_controller_nesting():
 
 
 class LeafController(Controller):
-    x = AttrR(Int())
+    x = AttrR(int)
 
 
 class TreeController(Controller):
@@ -52,22 +61,22 @@ class SomeSubController(Controller):
     def __init__(self):
         super().__init__()
 
-    sub_attribute = AttrR(Int())
+    sub_attribute = AttrR(int)
 
-    root_attribute = AttrR(Int())
+    root_attribute = AttrR(int)
 
 
 class SomeController(Controller):
     annotated_attr_not_defined_in_init: AttrR[int]
-    equal_attr = AttrR(Int())
-    annotated_and_equal_attr: AttrR[int] = AttrR(Int())
+    equal_attr = AttrR(int)
+    annotated_and_equal_attr: AttrR[int] = AttrR(int)
 
     def __init__(self, sub_controller: Controller):
         super().__init__()
 
-        self.attr_on_object = AttrR(Int())
+        self.attr_on_object = AttrR(int)
 
-        self.attributes["_attributes_attr"] = AttrR(Int())
+        self.attributes["_attributes_attr"] = AttrR(int)
         self.attributes["_attributes_attr_equal"] = self.equal_attr
 
         self.sub_controller = sub_controller
@@ -106,13 +115,13 @@ async def noop() -> None:
 @pytest.mark.parametrize(
     "member_name, member_value, expected_error",
     [
-        ("attr", AttrR(Float()), r"Cannot add attribute"),
+        ("attr", AttrR(float), r"Cannot add attribute"),
         ("attr", Controller(), r"Cannot add sub controller"),
         ("attr", Command(noop), r"Cannot add command"),
-        ("sub_controller", AttrR(Int()), r"Cannot add attribute"),
+        ("sub_controller", AttrR(int), r"Cannot add attribute"),
         ("sub_controller", Controller(), r"Cannot add sub controller"),
         ("sub_controller", Command(noop), r"Cannot add command"),
-        ("cmd", AttrR(Int()), r"Cannot add attribute"),
+        ("cmd", AttrR(int), r"Cannot add attribute"),
         ("cmd", Controller(), r"Cannot add sub controller"),
         ("cmd", Command(noop), r"Cannot add command"),
     ],
@@ -121,7 +130,7 @@ def test_conflicting_attributes_and_controllers_and_commands(
     member_name, member_value, expected_error
 ):
     class ConflictingController(Controller):
-        attr = AttrR(Int())
+        attr = AttrR(int)
         cmd = Command(noop)
 
         def __init__(self):
@@ -184,10 +193,10 @@ def test_attribute_hint_validation():
     controller = HintedController()
 
     with pytest.raises(RuntimeError, match="does not match defined datatype"):
-        controller.add_attribute("read_write_int", AttrRW(Float()))
+        controller.add_attribute("read_write_int", AttrRW(float))
 
     with pytest.raises(RuntimeError, match="does not match defined access mode"):
-        controller.add_attribute("read_write_int", AttrR(Int()))
+        controller.add_attribute("read_write_int", AttrR(int))
 
     with pytest.raises(RuntimeError, match="failed to introspect hinted AttrRW"):
         controller.read_write_int = 5  # type: ignore
@@ -196,7 +205,7 @@ def test_attribute_hint_validation():
     with pytest.raises(RuntimeError, match="failed to introspect hinted AttrRW"):
         controller._validate_type_hints()
 
-    controller.add_attribute("read_write_int", AttrRW(Int()))
+    controller.add_attribute("read_write_int", AttrRW(int))
 
 
 def test_enum_attribute_hint_validation():
@@ -212,9 +221,28 @@ def test_enum_attribute_hint_validation():
     controller = HintedController()
 
     with pytest.raises(RuntimeError, match="does not match defined datatype"):
-        controller.add_attribute("enum", AttrRW(Enum(BadEnum)))
+        controller.add_attribute("enum", AttrRW(BadEnum))
 
-    controller.add_attribute("enum", AttrRW(Enum(GoodEnum)))
+    controller.add_attribute("enum", AttrRW(GoodEnum))
+
+
+@pytest.mark.parametrize(
+    "name,attr",
+    [
+        ("array", AttrR(Array1D[np.int32], shape=(10,))),
+        ("nd_array", AttrR(npt.NDArray[np.int32])),
+        ("bare_array", AttrR(np.ndarray, array_dtype=np.int32, shape=(2, 2))),
+        ("table", AttrR(Table, structured_dtype=[("a", np.int32)])),
+    ],
+    ids=["Array1D", "NDArray", "ndarray", "Table"],
+)
+def test_array_and_table_attribute_hint_validation(name, attr):
+    controller = ArrayHintedController()
+
+    with pytest.raises(RuntimeError, match="does not match defined datatype"):
+        controller.add_attribute(name, AttrR(int))
+
+    controller.add_attribute(name, attr)
 
 
 @pytest.mark.asyncio
@@ -254,12 +282,12 @@ async def test_method_hint_validation():
 
 def test_controller_api():
     class MyTestController(Controller):
-        attr1: AttrRW[int] = AttrRW(Int())
+        attr1: AttrRW[int] = AttrRW(int)
 
         def __init__(self):
             super().__init__(description="Controller for testing")
 
-            self.attr2 = AttrRW(Int())
+            self.attr2 = AttrRW(int)
 
         @command()
         async def do_nothing(self):
@@ -283,6 +311,6 @@ def test_connected_attribute_added_and_name_reserved():
     assert controller.connected.get() is True
 
     with pytest.raises(ValueError, match="Cannot add attribute"):
-        controller.add_attribute("connected", AttrR(Bool()))
+        controller.add_attribute("connected", AttrR(bool))
     with pytest.raises(ValueError, match="has existing attribute connected"):
         controller.connected = False  # pyright: ignore[reportAttributeAccessIssue]

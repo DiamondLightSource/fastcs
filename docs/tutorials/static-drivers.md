@@ -82,7 +82,7 @@ doesn't have a connection.
 :::
 In [1]: controllers["DEMO"].device_id
 
-Out[1]: AttrR(String())
+Out[1]: AttrR(name=device_id, dtype=str)
 
 In [2]: controllers["DEMO"].device_id.get()
 

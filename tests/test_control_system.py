@@ -7,7 +7,6 @@ from fastcs.attributes import AttributeIO, AttributeIORef, AttrR
 from fastcs.connections import Connection
 from fastcs.control_system import FastCS
 from fastcs.controllers import Controller, ControllerSpec
-from fastcs.datatypes import Int
 from fastcs.exceptions import ReconnectFailedError
 from fastcs.methods import Command, command
 from fastcs.transports import Transport
@@ -74,13 +73,9 @@ async def test_update_periods():
             await attr.update(attr.io_ref._times_called)
 
     class MyController(Controller):
-        update_once = AttrR(Int(), io_ref=AttributeIORefTimesCalled(update_period=ONCE))
-        update_quickly = AttrR(
-            Int(), io_ref=AttributeIORefTimesCalled(update_period=0.1)
-        )
-        update_never = AttrR(
-            Int(), io_ref=AttributeIORefTimesCalled(update_period=None)
-        )
+        update_once = AttrR(int, io_ref=AttributeIORefTimesCalled(update_period=ONCE))
+        update_quickly = AttrR(int, io_ref=AttributeIORefTimesCalled(update_period=0.1))
+        update_never = AttrR(int, io_ref=AttributeIORefTimesCalled(update_period=None))
 
     controller = MyController(ios=[AttributeIOTimesCalled()])
     loop = asyncio.get_event_loop()
