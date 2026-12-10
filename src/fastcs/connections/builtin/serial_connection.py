@@ -35,6 +35,7 @@ class SerialConnection(Connection[IntrospectionT], Tracer):
         encoding: The text encoding of messages and replies
         timeout: Seconds to wait for each operation before closing the link
         limit: Most bytes a reply can have, not counting its terminator
+        ping_query: Sent once the port is open, to check the device answers
 
     Raises:
         ValueError: If ``terminator`` is empty
@@ -44,6 +45,9 @@ class SerialConnection(Connection[IntrospectionT], Tracer):
     # Reopening a local port is quick, and one gone for longer needs a person
     reconnect_attempts = 10
     reconnect_period = 1.0
+
+    # Sent once the port is open, to check the device answers, e.g. "*IDN?"
+    ping_query: str | None = None
 
     def __init__(
         self,
@@ -58,6 +62,7 @@ class SerialConnection(Connection[IntrospectionT], Tracer):
         encoding: str = "utf-8",
         timeout: float = 5.0,
         limit: int = 2**16,
+        ping_query: str | None = None,
     ):
         if not terminator:
             raise ValueError("terminator must not be empty")
@@ -74,16 +79,19 @@ class SerialConnection(Connection[IntrospectionT], Tracer):
         self.encoding = encoding
         self.timeout = timeout
         self.limit = limit
+        if ping_query is not None:
+            self.ping_query = ping_query
         self._stream: aioserial.AioSerial | None = None
         self._lock = asyncio.Lock()
 
     async def connect(self) -> None:
-        """Open the link.
+        """Open the link, then send ``ping_query``, if set.
 
         Raises:
             RuntimeError: If the link is already open
             serial.SerialException: If the port can't be opened, or another process
                 holds it
+            TimeoutError: If the reply to ``ping_query`` takes longer than ``timeout``
 
         """
         async with self._lock:
@@ -100,6 +108,9 @@ class SerialConnection(Connection[IntrospectionT], Tracer):
                 xonxoff=self.xonxoff,
                 exclusive=True,
             )
+
+        if self.ping_query is not None:
+            await self.query(self.ping_query)
 
     @disconnect_on(OSError)
     async def write(self, message: str) -> None:

@@ -51,6 +51,27 @@ async def test_timeout_marks_down_and_closes_connection(connection: IPConnection
 
 
 @pytest.mark.asyncio
+async def test_connect_fails_if_ping_query_not_answered():
+    class SilentDevice(IPConnection):
+        ping_query = "NO_REPLY?"
+
+    server = await asyncio.start_server(_reply_to_r, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+
+    answering = IPConnection("127.0.0.1", port, timeout=0.1, ping_query="R?")
+    await answering.connect()
+    await answering.close()
+
+    silent = SilentDevice("127.0.0.1", port, timeout=0.1)
+    with pytest.raises(TimeoutError):
+        await silent.connect()
+    with pytest.raises(DisconnectedError):
+        await silent.write("R=5")
+
+    server.close()
+
+
+@pytest.mark.asyncio
 async def test_write_and_bytes_methods(connection: IPConnection):
     await connection.write("R=5")
     await connection.write_bytes(b"R=6\r\n")

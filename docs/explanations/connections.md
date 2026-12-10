@@ -93,6 +93,33 @@ built from, FastCS stops with an `IntrospectionMismatchError`. Changed values ar
 Both are a `FastCSError`: FastCS shuts down, so that it can be restarted and build its
 controllers again.
 
+### Checking the device answers
+
+Opening a link doesn't always mean the device is there. A serial port opens whether or
+not a device is plugged in and on, and a device behind a terminal server such as a Moxa
+can be off while the TCP link to the server opens fine. FastCS would then mark the
+connection up, the next call would fail, and it would cycle down and up again without
+using up `reconnect_attempts`.
+
+For these devices, set `ping_query` on `IPConnection` or `SerialConnection` to a query
+the device always answers. `connect()` sends it once the link is open, and fails if no
+reply comes within `timeout`, so a reconnect only works once the device itself answers.
+Set it on a subclass for every instance, or in a connection's block in `fastcs.yaml`
+for just that one:
+
+```python
+class MyDeviceConnection(SerialConnection):
+    ping_query = "*IDN?"
+```
+
+```yaml
+connections:
+  connection:
+    ip: 10.0.0.5
+    port: 4001
+    ping_query: "*IDN?"
+```
+
 ### Reconnect settings
 
 Each connection's block in `fastcs.yaml` can set how it reconnects, and how many
