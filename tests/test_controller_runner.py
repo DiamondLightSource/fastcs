@@ -81,6 +81,24 @@ async def test_start_runs_scans_and_stop_stops_them():
     assert controller.stopped.is_set()
 
 
+@pytest.mark.asyncio
+async def test_failing_read_once_at_start_is_logged_and_others_still_run():
+    class FailingReadController(ScanController):
+        @scan(ONCE)
+        async def failing_read(self) -> None:
+            raise RuntimeError("read failed")
+
+    runner = await ControllerRunner.build([ControllerSpec("A", FailingReadController)])
+    controller = runner.controllers[0]
+    assert isinstance(controller, FailingReadController)
+
+    await runner.start()
+
+    assert controller.read_once_count == 1
+    await asyncio.wait_for(controller.multiple_scans.wait(), timeout=1)
+    await runner.stop()
+
+
 class ConnectedController(Controller[RecordingConnection]):
     def __init__(self, connection: RecordingConnection) -> None:
         super().__init__(connection=connection)

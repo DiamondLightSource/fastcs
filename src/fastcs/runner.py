@@ -178,8 +178,7 @@ class ControllerRunner:
                 await sub_controller.setup()
 
         for reads in self._initial_coros.values():
-            for read in reads:
-                await read()
+            await _read_once(reads)
 
         self._tasks = {asyncio.create_task(coro()) for coro in self._scan_coros}
         self._watchers = {
@@ -339,12 +338,7 @@ class ControllerRunner:
         reads and resume its scans."""
         for controller in self._controllers_by_connection[id(connection)]:
             await controller.connected.update(True)
-            for read in self._initial_coros[id(controller)]:
-                try:
-                    await read()
-                except Exception:
-                    logger.exception("Exception in read-once read after reconnect")
-
+            await _read_once(self._initial_coros[id(controller)])
             self._scan_gates[id(controller)].set()
 
     async def _close_connections(self) -> None:
@@ -389,6 +383,15 @@ class ControllerRunner:
 
     def __del__(self):
         self._cancel_tasks()
+
+
+async def _read_once(reads: list[ScanCallback]) -> None:
+    """Run read-once reads in turn, logging any that fail"""
+    for read in reads:
+        try:
+            await read()
+        except Exception:
+            logger.exception("Exception in read-once read")
 
 
 def _walk(controller: BaseController) -> Iterator[BaseController]:
