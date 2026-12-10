@@ -8,7 +8,6 @@ from typing import Any
 from IPython.terminal.embed import InteractiveShellEmbed
 
 from fastcs.controllers import ControllerSpec
-from fastcs.exceptions import FastCSError
 from fastcs.logging import logger
 from fastcs.runner import ControllerRunner
 from fastcs.tracer import Tracer
@@ -136,11 +135,9 @@ class FastCS:
                 await asyncio.gather(*tasks)
             except asyncio.CancelledError:
                 pass
-            except FastCSError:
-                logger.exception("Stopping FastCS after a fatal error")
-                raise
             except Exception:
-                logger.exception("Unhandled exception in serve")
+                logger.exception("FastCS stopping after an error")
+                raise
             finally:
                 for task in tasks:
                     task.cancel()

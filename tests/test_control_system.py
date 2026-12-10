@@ -170,3 +170,19 @@ async def test_serve_raises_fatal_error_and_closes_connections():
     assert connection.closed
     assert transport.cancelled
     assert asyncio.all_tasks() == {asyncio.current_task()}
+
+
+@pytest.mark.asyncio
+async def test_serve_raises_unexpected_error():
+    class FailingTransport(Transport):
+        def connect(self, controller_apis, loop) -> None:
+            pass
+
+        async def serve(self) -> None:
+            raise RuntimeError("transport failed")
+
+    Transport.subclasses.remove(FailingTransport)
+    fastcs = FastCS([ControllerSpec("A", Controller)], [FailingTransport()])
+
+    with pytest.raises(RuntimeError, match="transport failed"):
+        await asyncio.wait_for(fastcs.serve(interactive=False), timeout=1)
