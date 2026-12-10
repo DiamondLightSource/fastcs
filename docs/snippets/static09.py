@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import TypeVar
 
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrRW, AttrW
-from fastcs.connections import IPConnection, IPConnectionSettings
-from fastcs.controllers import Controller
+from fastcs.connections import IPConnection
+from fastcs.controllers import Controller, ControllerSpec
 from fastcs.launch import FastCS
 from fastcs.transports.epics import EpicsGUIOptions
 from fastcs.transports.epics.ca import EpicsCATransport
@@ -29,8 +29,7 @@ class TemperatureControllerAttributeIO(
 
     async def update(self, attr: AttrR[NumberT, TemperatureControllerAttributeIORef]):
         query = f"{attr.io_ref.name}?"
-        response = await self._connection.send_query(f"{query}\r\n")
-        value = response.strip("\r\n")
+        value = await self._connection.query(query)
 
         await attr.update(attr.dtype(value))
 
@@ -38,30 +37,25 @@ class TemperatureControllerAttributeIO(
         self, attr: AttrW[NumberT, TemperatureControllerAttributeIORef], value: NumberT
     ) -> None:
         command = f"{attr.io_ref.name}={attr.dtype(value)}"
-        await self._connection.send_command(f"{command}\r\n")
+        await self._connection.write(command)
 
 
-class TemperatureController(Controller):
+class TemperatureController(Controller[IPConnection]):
     device_id = AttrR(str, io_ref=TemperatureControllerAttributeIORef("ID"))
     power = AttrR(float, io_ref=TemperatureControllerAttributeIORef("P"))
     ramp_rate = AttrRW(float, io_ref=TemperatureControllerAttributeIORef("R"))
 
-    def __init__(self, settings: IPConnectionSettings):
-        self._ip_settings = settings
-        self._connection = IPConnection()
-
-        super().__init__(ios=[TemperatureControllerAttributeIO(self._connection)])
-
-    async def connect(self):
-        await self._connection.connect(self._ip_settings)
+    def __init__(self, connection: IPConnection):
+        super().__init__(
+            ios=[TemperatureControllerAttributeIO(connection)], connection=connection
+        )
 
 
 gui_options = EpicsGUIOptions(output_dir=Path("."), title="Demo Temperature Controller")
 epics_ca = EpicsCATransport(gui=gui_options)
-connection_settings = IPConnectionSettings("localhost", 25565)
-controller = TemperatureController(connection_settings)
-controller.set_path(["DEMO"])
-fastcs = FastCS(controller, [epics_ca])
+connection = IPConnection("localhost", 25565)
+spec = ControllerSpec("DEMO", TemperatureController, connection=connection)
+fastcs = FastCS([spec], [epics_ca])
 
 if __name__ == "__main__":
     fastcs.run()

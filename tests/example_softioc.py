@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastcs.attributes import AttrR, AttrRW, AttrW
 from fastcs.control_system import FastCS
-from fastcs.controllers import Controller, ControllerVector
+from fastcs.controllers import Controller, ControllerSpec, ControllerVector
 from fastcs.datatypes import Limits, NumericLimits
 from fastcs.methods import command
 from fastcs.transports.epics.ca.transport import (
@@ -24,6 +24,12 @@ class ExampleEnum(IntEnum):
 class ParentController(Controller):
     a: AttrR = AttrR(int, initial_value=10)
     b: AttrRW = AttrRW(int)
+
+    def __init__(self):
+        super().__init__()
+        self.add_sub_controller(
+            "ChildVector", ControllerVector({i: ChildController() for i in range(2)})
+        )
 
 
 class ChildController(Controller):
@@ -54,13 +60,9 @@ class ChildController(Controller):
 
 
 def run(id="SOFTIOC_TEST_DEVICE", gui_dir: Path = Path("opis")):
-    controller = ParentController()
-    controller.set_path([id])
-    vector = ControllerVector({i: ChildController() for i in range(2)})
-    controller.add_sub_controller("ChildVector", vector)
     gui_options = EpicsGUIOptions(output_dir=gui_dir, title="Demo Vector")
     fastcs = FastCS(
-        controller,
+        [ControllerSpec(id, ParentController)],
         [
             EpicsCATransport(
                 epicsca=EpicsCAOptions(

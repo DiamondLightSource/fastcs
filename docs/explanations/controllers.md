@@ -7,31 +7,36 @@ FastCS provides three controller classes: `Controller`, `ControllerVector`, and
 
 `Controller` is the primary building block for FastCS drivers. It can serve two roles:
 
-**Root controller:** passed directly to the `FastCS` launcher. In this role, FastCS
-will call its lifecycle hooks and run the scan tasks it creates on the event loop.
+**Root controller:** passed to the `FastCS` launcher in a `ControllerSpec`. In this
+role, FastCS opens the `Connection`s it is given, constructs it, calls its lifecycle
+hooks and runs the scan tasks it creates on the event loop.
 
 **Sub controller:** attached to a parent controller via `add_sub_controller()` or by
-assigning it as an attribute. In this role, the sub controller's lifecycle hooks
-(`connect`, `reconnect`, `initialise`, `disconnect`) are not called automatically by
-FastCS. The parent controller is responsible for calling them as part of its own
-lifecycle, if required.
+assigning it as an attribute. Its attributes are exposed under a prefixed path.
 
 ### Lifecycle hooks
 
 | Method | Purpose |
 |---|---|
-| `initialise` | Dynamically add attributes on startup, before the API is built |
-| `connect` | Open connection to device |
-| `reconnect` | Re-open connection after scan error |
-| `disconnect` | Release device resources before shutdown |
+| `setup` | Called by the framework after all attributes are added, before serving the application. Called on every controller in the tree |
+
+Connections to the device are not opened by the controller. They are `Connection`s
+passed to its constructor, which FastCS opens before constructing it, reconnects if the
+link goes down, and closes on shutdown. A controller stores the connection it uses, and
+passes it on to any sub controllers that need it. See
+[Connections](connections.md).
 
 ### Scan task behaviour
 
-When used as the root controller, FastCS collects all `@scan` methods and readable
-attributes with `update_period` set, across the whole controller hierarchy to be run as
-background tasks by FastCS. Scan tasks are gated on the `_connected` flag: if a scan
-raises an exception, `_connected` is set to `False` and tasks pause until `reconnect`
-sets it back to `True`.
+FastCS collects the `@scan` methods and readable attributes with `update_period` set
+from every controller in the tree, and runs them as background tasks. A scan that
+raises an exception is logged, and runs again a second later.
+
+Every controller has a read-only `connected` attribute. When the connection a controller
+holds goes down, FastCS sets `connected` to `False` and pauses that controller's scans.
+Once the connection is back, it sets `connected` to `True`, re-runs the controller's
+`ONCE` scans and resumes the others. Controllers that hold no connection, or a different
+one, carry on.
 
 ```python
 from fastcs.controllers import Controller
@@ -39,27 +44,16 @@ from fastcs.attributes import AttrR, AttrRW
 from fastcs.methods import scan
 
 
-class TemperatureController(Controller):
+class TemperatureController(Controller[DeviceConnection]):
     temperature = AttrR(float, units="degC")
     setpoint = AttrRW(float, units="degC")
 
-    async def connect(self):
-        self._client = await DeviceClient.connect(self._host, self._port)
-        self._connected = True
-
-    async def reconnect(self):
-        try:
-            self._client = await DeviceClient.connect(self._host, self._port)
-            self._connected = True
-        except Exception:
-            logger.error("Failed to reconnect")
-
-    async def disconnect(self):
-        await self._client.close()
+    def __init__(self, connection: DeviceConnection):
+        super().__init__(connection=connection)
 
     @scan(period=1.0)
     async def update_temperature(self):
-        value = await self._client.get_temperature()
+        value = await self.connection.get_temperature()
         await self.temperature.update(value)
 ```
 
@@ -67,27 +61,22 @@ class TemperatureController(Controller):
 
 When a `Controller` is nested inside another, it organises the driver into logical
 sections and its attributes are exposed under a prefixed path. If the sub
-controller also has connection logic, the parent must invoke it explicitly:
+controller needs the connection, the parent passes it down:
 
 ```python
-class ChannelController(Controller):
+class ChannelController(Controller[DeviceConnection]):
     value = AttrR(float)
 
-    async def connect(self):
-        ...
-        self._connected = True
+    def __init__(self, connection: DeviceConnection):
+        super().__init__(connection=connection)
 
 
-class RootController(Controller):
+class RootController(Controller[DeviceConnection]):
     channel: ChannelController
 
-    def __init__(self):
-        super().__init__()
-        self.channel = ChannelController()
-
-    async def connect(self):
-        await self.channel.connect()
-        self._connected = True
+    def __init__(self, connection: DeviceConnection):
+        super().__init__(connection=connection)
+        self.channel = ChannelController(connection)
 ```
 
 ## ControllerVector
@@ -119,12 +108,6 @@ class RootController(Controller):
             {i: ChannelController() for i in range(num_channels)}
         )
 
-    async def connect(self):
-        for channel in self.channels.values():
-            await channel.connect()
-
-        self._connected = True
-
     async def update_all(self):
         for index, channel in self.channels.items():
             value = await self._client.get_channel(index)
@@ -144,7 +127,7 @@ Use `ControllerVector` when:
 
 - The device has a set of identical channels, axes, or modules identified by number
 - You need to iterate over sub controllers and perform the same action on each
-- The number of instances may vary (e.g. determined at runtime during `initialise`)
+- The number of instances may vary (e.g. determined from the connection's introspection)
 
 Use a plain `Controller` with named sub controllers when the sub controllers are
 distinct components with different types or roles.

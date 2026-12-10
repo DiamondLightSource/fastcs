@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import TypeVar
 
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrRW, AttrW
-from fastcs.connections import IPConnection, IPConnectionSettings
-from fastcs.controllers import Controller
+from fastcs.connections import IPConnection
+from fastcs.controllers import Controller, ControllerSpec
 from fastcs.launch import FastCS
 from fastcs.logging import LogLevel, configure_logging, logger
 from fastcs.methods import command, scan
@@ -35,8 +35,7 @@ class TemperatureControllerAttributeIO(
 
     async def update(self, attr: AttrR[NumberT, TemperatureControllerAttributeIORef]):
         query = f"{attr.io_ref.name}{self._suffix}?"
-        response = await self._connection.send_query(f"{query}\r\n")
-        value = response.strip("\r\n")
+        value = await self._connection.query(query)
 
         self.log_event("Query for attribute", query=query, response=value, topic=attr)
 
@@ -49,7 +48,7 @@ class TemperatureControllerAttributeIO(
 
         logger.info("Sending attribute value", command=command, attribute=attr)
 
-        await self._connection.send_command(f"{command}\r\n")
+        await self._connection.write(command)
 
 
 class OnOffEnum(enum.StrEnum):
@@ -57,7 +56,7 @@ class OnOffEnum(enum.StrEnum):
     On = "1"
 
 
-class TemperatureRampController(Controller):
+class TemperatureRampController(Controller[IPConnection]):
     start = AttrRW(int, io_ref=TemperatureControllerAttributeIORef(name="S"))
     end = AttrRW(int, io_ref=TemperatureControllerAttributeIORef(name="E"))
     enabled = AttrRW(OnOffEnum, io_ref=TemperatureControllerAttributeIORef("N"))
@@ -68,35 +67,31 @@ class TemperatureRampController(Controller):
     def __init__(self, index: int, connection: IPConnection) -> None:
         suffix = f"{index:02d}"
         super().__init__(
-            f"Ramp{suffix}", ios=[TemperatureControllerAttributeIO(connection, suffix)]
+            f"Ramp{suffix}",
+            ios=[TemperatureControllerAttributeIO(connection, suffix)],
+            connection=connection,
         )
 
 
-class TemperatureController(Controller):
+class TemperatureController(Controller[IPConnection]):
     device_id = AttrR(str, io_ref=TemperatureControllerAttributeIORef("ID"))
     power = AttrR(float, io_ref=TemperatureControllerAttributeIORef("P"))
     ramp_rate = AttrRW(float, io_ref=TemperatureControllerAttributeIORef("R"))
 
-    def __init__(self, ramp_count: int, settings: IPConnectionSettings):
-        self._ip_settings = settings
-        self._connection = IPConnection()
-
-        super().__init__(ios=[TemperatureControllerAttributeIO(self._connection)])
+    def __init__(self, ramp_count: int, connection: IPConnection):
+        super().__init__(
+            ios=[TemperatureControllerAttributeIO(connection)], connection=connection
+        )
 
         self._ramp_controllers: list[TemperatureRampController] = []
         for index in range(1, ramp_count + 1):
-            controller = TemperatureRampController(index, self._connection)
+            controller = TemperatureRampController(index, connection)
             self._ramp_controllers.append(controller)
             self.add_sub_controller(f"R{index}", controller)
 
-    async def connect(self):
-        await self._connection.connect(self._ip_settings)
-
     @scan(0.1)
     async def update_voltages(self):
-        voltages = json.loads(
-            (await self._connection.send_query("V?\r\n")).strip("\r\n")
-        )
+        voltages = json.loads(await self.connection.query("V?"))
         for index, controller in enumerate(self._ramp_controllers):
             await controller.voltage.update(float(voltages[index]))
 
@@ -113,11 +108,12 @@ configure_logging(LogLevel.TRACE)
 
 gui_options = EpicsGUIOptions(output_dir=Path("."), title="Demo Temperature Controller")
 epics_ca = EpicsCATransport(gui=gui_options)
-connection_settings = IPConnectionSettings("localhost", 25565)
-logger.info("Configuring connection settings", connection_settings=connection_settings)
-controller = TemperatureController(4, connection_settings)
-controller.set_path(["DEMO"])
-fastcs = FastCS(controller, [epics_ca])
+connection = IPConnection("localhost", 25565)
+logger.info("Configuring connection", ip=connection.ip, port=connection.port)
+spec = ControllerSpec(
+    "DEMO", TemperatureController, ramp_count=4, connection=connection
+)
+fastcs = FastCS([spec], [epics_ca])
 
 if __name__ == "__main__":
     fastcs.run()

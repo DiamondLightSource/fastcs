@@ -108,7 +108,7 @@ def test_get_write_widget_none():
 
 
 def test_get_components(controller):
-    controller_api = controller._build_api(["DEVICE"])
+    controller_api = controller.build_api(["DEVICE"])
     gui = EpicsGUI(controller_api)
 
     components = gui.extract_api_components(controller_api)
@@ -121,7 +121,13 @@ def test_get_components(controller):
                     name="ReadInt",
                     read_pv="DEVICE:SubController01:ReadInt",
                     read_widget=TextRead(),
-                )
+                ),
+                SignalR(
+                    name="Connected",
+                    description="Whether its connections are up",
+                    read_pv="DEVICE:SubController01:Connected",
+                    read_widget=LED(),
+                ),
             ],
         ),
         Group(
@@ -132,7 +138,13 @@ def test_get_components(controller):
                     name="ReadInt",
                     read_pv="DEVICE:SubController02:ReadInt",
                     read_widget=TextRead(),
-                )
+                ),
+                SignalR(
+                    name="Connected",
+                    description="Whether its connections are up",
+                    read_pv="DEVICE:SubController02:Connected",
+                    read_widget=LED(),
+                ),
             ],
         ),
         SignalR(
@@ -168,6 +180,12 @@ def test_get_components(controller):
             name="ReadString",
             read_pv="DEVICE:ReadString_RBV",
             write_pv="DEVICE:ReadString",
+        ),
+        SignalR(
+            name="Connected",
+            description="Whether its connections are up",
+            read_pv="DEVICE:Connected",
+            read_widget=LED(),
         ),
         SignalX(
             name="Go",
@@ -210,7 +228,7 @@ class _B(Controller):
 def _api_with_id(cls, name):
     c = cls()
     c.set_path([name])
-    api, _, _ = c.create_api_and_tasks()
+    api = c.build_api(c.path)
     return api
 
 

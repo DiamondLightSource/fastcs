@@ -7,10 +7,9 @@ from typing import TypeVar
 import numpy as np
 
 from fastcs.attributes import AttributeIO, AttributeIORef, AttrR, AttrRW, AttrW
-from fastcs.connections import IPConnection, IPConnectionSettings
+from fastcs.connections import IPConnection
 from fastcs.controllers import Controller
 from fastcs.datatypes import Array1D
-from fastcs.logging import logger
 from fastcs.methods import command, scan
 
 NumberT = TypeVar("NumberT", int, float)
@@ -24,7 +23,6 @@ class OnOffEnum(enum.StrEnum):
 @dataclass
 class TemperatureControllerSettings:
     num_ramp_controllers: int
-    ip_settings: IPConnectionSettings
 
 
 @dataclass
@@ -47,15 +45,14 @@ class TemperatureControllerAttributeIO(
         self, attr: AttrW[NumberT, TemperatureControllerAttributeIORef], value: NumberT
     ) -> None:
         command = f"{attr.io_ref.name}{self.suffix}={attr.dtype(value)}"
-        await self._connection.send_command(f"{command}\r\n")
+        await self._connection.write(command)
         self.log_event("Send command for attribute", topic=attr, command=command)
 
     async def update(
         self, attr: AttrR[NumberT, TemperatureControllerAttributeIORef]
     ) -> None:
         query = f"{attr.io_ref.name}{self.suffix}?"
-        response = await self._connection.send_query(f"{query}\r\n")
-        response = response.strip("\r\n")
+        response = await self._connection.query(query)
         self.log_event(
             "Query for attribute",
             topic=attr,
@@ -66,23 +63,23 @@ class TemperatureControllerAttributeIO(
         await attr.update(attr.dtype(response))
 
 
-class TemperatureController(Controller):
+class TemperatureController(Controller[IPConnection]):
     ramp_rate = AttrRW(float, io_ref=TemperatureControllerAttributeIORef(name="R"))
     power = AttrR(float, io_ref=TemperatureControllerAttributeIORef(name="P"))
     voltages = AttrR(Array1D[np.float64], shape=(4,))
 
-    def __init__(self, settings: TemperatureControllerSettings) -> None:
-        self.connection = IPConnection()
+    def __init__(
+        self, sensor: IPConnection, settings: TemperatureControllerSettings
+    ) -> None:
         self.suffix = ""
         super().__init__(
-            ios=[TemperatureControllerAttributeIO(self.connection, self.suffix)]
+            ios=[TemperatureControllerAttributeIO(sensor, self.suffix)],
+            connection=sensor,
         )
-
-        self._settings = settings
 
         self._ramp_controllers: list[TemperatureRampController] = []
         for index in range(1, settings.num_ramp_controllers + 1):
-            controller = TemperatureRampController(index, self.connection)
+            controller = TemperatureRampController(index, sensor)
             self._ramp_controllers.append(controller)
             self.add_sub_controller(f"R{index}", controller)
 
@@ -93,29 +90,10 @@ class TemperatureController(Controller):
             # TODO: The requests all get concatenated and the sim doesn't handle it
             await asyncio.sleep(0.1)
 
-    async def connect(self) -> None:
-        await self.connection.connect(self._settings.ip_settings)
-        self._connected = True
-
-    async def reconnect(self):
-        try:
-            await self.connection.close()
-            await self.connection.connect(self._settings.ip_settings)
-        except BaseException:
-            logger.exception("Reconnect failed")
-            return
-
-        self._connected = True
-
-    async def close(self) -> None:
-        await self.connection.close()
-
     @scan(0.1)
     async def update_voltages(self):
         query = "V?"
-        voltages = json.loads(
-            (await self.connection.send_query(f"{query}\r\n")).strip("\r\n")
-        )
+        voltages = json.loads(await self.connection.query(query))
 
         await self.voltages.update(voltages)
 
@@ -129,7 +107,7 @@ class TemperatureController(Controller):
             await controller.voltage.update(float(voltages[index]))
 
 
-class TemperatureRampController(Controller):
+class TemperatureRampController(Controller[IPConnection]):
     start = AttrRW(int, io_ref=TemperatureControllerAttributeIORef(name="S"))
     end = AttrRW(int, io_ref=TemperatureControllerAttributeIORef(name="E"))
     enabled = AttrRW(OnOffEnum, io_ref=TemperatureControllerAttributeIORef(name="N"))
@@ -141,9 +119,10 @@ class TemperatureRampController(Controller):
     )
     voltage = AttrR(float, precision=3)
 
-    def __init__(self, index: int, conn: IPConnection) -> None:
+    def __init__(self, index: int, sensor: IPConnection) -> None:
         suffix = f"{index:02d}"
         super().__init__(
-            f"Ramp{suffix}", ios=[TemperatureControllerAttributeIO(conn, suffix)]
+            f"Ramp{suffix}",
+            ios=[TemperatureControllerAttributeIO(sensor, suffix)],
+            connection=sensor,
         )
-        self.connection = conn
