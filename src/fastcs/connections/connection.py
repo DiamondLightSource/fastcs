@@ -1,123 +1,22 @@
 from __future__ import annotations
 
 import asyncio
-import dataclasses
-import functools
+import contextvars
 import inspect
 import sys
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Coroutine, Mapping, Sequence
-from contextvars import ContextVar
+from collections.abc import Coroutine, Sequence
 from types import UnionType
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    ClassVar,
-    Generic,
-    Self,
-    Union,
-    cast,
-    get_args,
-    get_origin,
-    overload,
+from typing import Any, ClassVar, Generic, Self, Union, cast, get_args, get_origin
+
+from fastcs.connections.disconnect_on import _reconnecting, disconnect_on
+from fastcs.connections.introspection import Introspection, IntrospectionT, _structure
+from fastcs.connections.state import (
+    ConnectionState,
+    DisconnectedError,
+    _InertConnectionState,
 )
-
-from pydantic import BaseModel
-from typing_extensions import TypeVar
-
-if TYPE_CHECKING:
-    from fastcs.connections.connection_spec import ConnectionSpec
-
-IntrospectionT = TypeVar("IntrospectionT", default=None)
-"""What a `Connection`'s ``introspect`` returns, or ``None`` if it doesn't introspect"""
-
-
-@dataclasses.dataclass
-class Introspection(Generic[IntrospectionT]):
-    """What a `Connection`'s ``introspect`` returns.
-
-    Example::
-
-        async def introspect(self) -> Introspection[OdinIntrospection]:
-            info = OdinIntrospection(...)
-            meta = ConnectionSpec("meta", MetaConnection, port=info.meta_port)
-            return Introspection(info, subconnections=[meta])
-
-    Args:
-        value: The description of the device, available as
-            ``connection.introspection``
-        subconnections: Other connections found on the device. Each is opened and set
-            as the attribute of the connection that discovered it of the same name,
-            which its class declares.
-
-    """
-
-    value: IntrospectionT
-    subconnections: list[ConnectionSpec] = dataclasses.field(default_factory=list)
-
-
-class DisconnectedError(Exception):
-    """Raised when using a connection whose link is down or closed"""
-
-
-class ConnectionState:
-    """Whether a connection's link is up, changed by ``@disconnect_on`` and the
-    framework."""
-
-    def __init__(self) -> None:
-        self._up = asyncio.Event()
-        self._up.set()
-        self._down = asyncio.Event()
-        self._timeouts = 0
-
-    @property
-    def up(self) -> bool:
-        """Whether the link is up"""
-        return self._up.is_set()
-
-    def mark_down(self) -> None:
-        """Mark the link down, waking anything waiting for that"""
-        self._up.clear()
-        self._down.set()
-
-    def mark_up(self) -> None:
-        """Mark the link up, waking anything waiting for that"""
-        self._timeouts = 0
-        self._down.clear()
-        self._up.set()
-
-    def count_timeout(self) -> int:
-        """Count a timeout from a ``@disconnect_on`` method.
-
-        Returns:
-            How many timeouts there have been in a row
-
-        """
-        self._timeouts += 1
-        return self._timeouts
-
-    def reset_timeouts(self) -> None:
-        """Start counting timeouts again, after a ``@disconnect_on`` method works"""
-        self._timeouts = 0
-
-    async def wait_down(self) -> None:
-        """Wait until the link is marked down"""
-        await self._down.wait()
-
-    async def wait_up(self) -> None:
-        """Wait until the link is marked up"""
-        await self._up.wait()
-
-
-class _InertConnectionState(ConnectionState):
-    """The state of a connection the framework hasn't opened, which is always up"""
-
-    def mark_down(self) -> None:
-        pass
-
-    def count_timeout(self) -> int:
-        # Shared by every unopened connection, so it doesn't count
-        return 0
+from fastcs.logging import logger
 
 
 class Connection(ABC, Generic[IntrospectionT]):
@@ -146,6 +45,8 @@ class Connection(ABC, Generic[IntrospectionT]):
 
     _introspection: IntrospectionT
     _introspection_structure: Any
+    # Set by start_task, as subclasses needn't call Connection.__init__
+    _tasks: set[asyncio.Task]
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Check the reconnect settings of a connection class.
@@ -280,110 +181,98 @@ class Connection(ABC, Generic[IntrospectionT]):
     async def close(self) -> None:
         """Close the link. Called by the framework on stop, or if build fails."""
 
+    def start_task(self, coro: Coroutine[Any, Any, Any]) -> asyncio.Task:
+        """Run a coroutine for as long as the link is open, such as a loop reading
+        what the device sends. The framework cancels it before ``close``. Call
+        ``link_lost`` if it finds the link has gone.
 
-_MethodT = TypeVar("_MethodT", bound=Callable[..., Coroutine[Any, Any, Any]])
+        Example::
 
-# The connection the framework is reconnecting in this task, which may use its own IO
-_reconnecting: ContextVar[Connection | None] = ContextVar("_reconnecting", default=None)
+            async def connect(self) -> None:
+                self._stream = await open_stream(...)
+                self.start_task(self._read_forever())
 
+        Args:
+            coro: The coroutine to run
 
-@overload
-def disconnect_on(method: _MethodT, /) -> _MethodT: ...
+        Returns:
+            The task running it
 
+        """
+        # Not as part of a reconnect, even if started by one, so it can't use the
+        # link while it's down
+        return self._start_task(coro, reconnecting=None)
 
-@overload
-def disconnect_on(
-    *errors: type[BaseException],
-) -> Callable[[_MethodT], _MethodT]: ...
+    def _start_task(
+        self, coro: Coroutine[Any, Any, Any], reconnecting: Connection[Any] | None
+    ) -> asyncio.Task:
+        context = contextvars.copy_context()
+        context.run(_reconnecting.set, reconnecting)
+        task = asyncio.create_task(coro, context=context)
+        try:
+            tasks = self._tasks
+        except AttributeError:
+            tasks = self._tasks = set()
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+        task.add_done_callback(_log_task_error)
+        return task
 
+    async def stop_tasks(self) -> None:
+        """Cancel the tasks from ``start_task`` and wait for them to finish"""
+        tasks: set[asyncio.Task] = getattr(self, "_tasks", set())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
-def disconnect_on(*errors: Any) -> Any:
-    """Mark a connection IO method whose failure means the link has gone.
+    def link_lost(self, error: BaseException | None = None) -> None:
+        """Report that the link has gone, from a callback a library calls, such as
+        a subscription's on-disconnect. Safe to call from any thread.
 
-    If the method raises a `DisconnectedError` or one of ``errors``, the
-    connection's ``state`` is marked down and the exception is re-raised. If it is
-    called while the state is down, it raises `DisconnectedError` without calling the
-    method. Used bare, as ``@disconnect_on``, only `DisconnectedError` marks it down.
+        Example::
 
-    If ``errors`` includes `TimeoutError`, directly or through a base class like
-    `OSError`, a timeout only marks it down once there have been the connection's
-    ``disconnect_after_timeouts`` in a row. A call that returns starts the count again.
+            client.on_disconnect = connection.link_lost
 
-    Example::
+        Args:
+            error: What went wrong, if known
 
-        class EigerConnection(Connection):
-            disconnect_after_timeouts = 3
+        Raises:
+            RuntimeError: If called from another thread before the framework has
+                opened this connection
 
-            @disconnect_on(ConnectionError, TimeoutError)
-            async def get(self, key: str) -> Any: ...
+        """
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        loop = self.state.loop or running
+        if loop is None:
+            raise RuntimeError(
+                f"{type(self).__name__} can't report a lost link before the "
+                "framework has opened it"
+            )
 
-    Args:
-        errors: The exceptions, besides `DisconnectedError`, that mean the link has
-            gone
+        if running is not loop:
+            # Another thread, which may be running a loop of its own
+            loop.call_soon_threadsafe(self.link_lost, error)
+        else:
+            # Allowed while down, so a loss part way through a reconnect counts
+            self._start_task(self._report_link_lost(error), reconnecting=self)
 
-    Raises:
-        TypeError: If the method isn't async, or an error isn't an exception class
-
-    """
-    if len(errors) == 1 and not isinstance(errors[0], type):
-        # Used bare, as @disconnect_on, so the only argument is the method itself
-        return disconnect_on()(errors[0])
-
-    link_errors = (DisconnectedError, *errors)
-    counts_timeouts = issubclass(TimeoutError, link_errors)
-
-    def decorator(method: _MethodT) -> _MethodT:
-        name = getattr(method, "__qualname__", repr(method))
-        if not inspect.iscoroutinefunction(method):
-            raise TypeError(f"@disconnect_on needs an async method, but {name} isn't")
-        for error in errors:
-            if not (isinstance(error, type) and issubclass(error, BaseException)):
-                raise TypeError(
-                    f"@disconnect_on on {name} takes exception classes, not {error!r}"
-                )
-
-        @functools.wraps(method)
-        async def wrapper(self: Connection, *args: Any, **kwargs: Any) -> Any:
-            if not self.state.up and _reconnecting.get() is not self:
-                raise DisconnectedError(f"{type(self).__name__} is disconnected")
-
-            try:
-                result = await method(self, *args, **kwargs)
-            except TimeoutError:
-                # Before link_errors, which may include it through a base class
-                if counts_timeouts:
-                    limit = self.disconnect_after_timeouts
-                    if self.state.count_timeout() >= limit:
-                        self.state.mark_down()
-                raise
-            except link_errors:
-                self.state.mark_down()
-                raise
-
-            self.state.reset_timeouts()
-            return result
-
-        return cast(_MethodT, wrapper)
-
-    return decorator
+    @disconnect_on(ConnectionError)
+    async def _report_link_lost(self, error: BaseException | None) -> None:
+        """Raise, so that ``@disconnect_on`` marks this connection down"""
+        raise ConnectionError(f"{type(self).__name__} lost its link") from error
 
 
-def _structure(value: Any) -> Any:
-    """The shape of a value: the fields, keys and lengths it's made of, but not its
-    leaf values or their types"""
-    if isinstance(value, BaseModel):
-        fields = type(value).model_fields
-        return {name: _structure(getattr(value, name)) for name in fields}
-    if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return {
-            field.name: _structure(getattr(value, field.name))
-            for field in dataclasses.fields(value)
-        }
-    if isinstance(value, Mapping):
-        return {key: _structure(item) for key, item in value.items()}
-    if isinstance(value, list | tuple):
-        return [_structure(item) for item in value]
-    return None
+def _log_task_error(task: asyncio.Task) -> None:
+    """Log a connection task's error, unless it's the link going, which
+    ``@disconnect_on`` has already handled"""
+    if task.cancelled():
+        return
+    error = task.exception()
+    if error is not None and not isinstance(error, ConnectionError | DisconnectedError):
+        logger.opt(exception=error).error("Exception in connection task")
 
 
 def _connection_hint(hint: Any) -> tuple[type[Connection] | None, bool]:

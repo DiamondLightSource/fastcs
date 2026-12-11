@@ -3,12 +3,13 @@ from typing import NoReturn
 from fastcs.util import optional_dependency
 
 from .builtin.ip_connection import IPConnection as IPConnection
+from .builtin.stream_connection import StreamConnection as StreamConnection
 from .connection import Connection as Connection
-from .connection import ConnectionState as ConnectionState
-from .connection import DisconnectedError as DisconnectedError
-from .connection import Introspection as Introspection
-from .connection import disconnect_on as disconnect_on
 from .connection_spec import ConnectionSpec as ConnectionSpec
+from .disconnect_on import disconnect_on as disconnect_on
+from .introspection import Introspection as Introspection
+from .state import ConnectionState as ConnectionState
+from .state import DisconnectedError as DisconnectedError
 
 with optional_dependency("httpx"):
     from .builtin.http_connection import HTTPConnection as HTTPConnection

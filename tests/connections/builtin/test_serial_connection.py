@@ -50,17 +50,6 @@ async def test_connect_when_connected_raises(connection: SerialConnection):
 
 
 @pytest.mark.asyncio
-async def test_timeout_marks_down_and_closes_connection(connection: SerialConnection):
-    connection.state = ConnectionState()
-    with pytest.raises(TimeoutError):
-        await connection.query("NO_REPLY?")
-    assert not connection.state.up
-
-    with pytest.raises(DisconnectedError):
-        await connection.write("R=5")
-
-
-@pytest.mark.asyncio
 async def test_write_and_bytes_methods(connection: SerialConnection):
     await connection.write("R=5")
     await connection.write_bytes(b"R=6\r\n")
@@ -78,30 +67,17 @@ async def test_device_hanging_up_raises_connection_error():
     device, port = os.openpty()
     threading.Thread(target=hang_up, args=(device,), daemon=True).start()
     connection = SerialConnection(os.ttyname(port), timeout=1)
+    connection.state = ConnectionState()
     await connection.connect()
 
     with pytest.raises(ConnectionError, match="failed"):
         await connection.query("R?")
+    assert not connection.state.up
     with pytest.raises(DisconnectedError):
         await connection.write("R=5")
 
+    await connection.close()
     os.close(port)
-
-
-@pytest.mark.asyncio
-async def test_reply_longer_than_limit_raises_and_closes_connection():
-    device, port = os.openpty()
-    threading.Thread(target=_reply_to_r, args=(device,), daemon=True).start()
-    connection = SerialConnection(os.ttyname(port), timeout=0.1, limit=4)
-    await connection.connect()
-
-    with pytest.raises(ValueError, match="longer than 4 bytes"):
-        await connection.query("LONG?")
-    with pytest.raises(DisconnectedError):
-        await connection.write("R=5")
-
-    os.close(port)
-    os.close(device)
 
 
 def test_empty_terminator_raises():

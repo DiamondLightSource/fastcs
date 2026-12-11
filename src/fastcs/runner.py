@@ -11,10 +11,8 @@ from fastcs.connections import (
     ConnectionState,
     Introspection,
 )
-from fastcs.connections.connection import (
-    _declared_subconnections,
-    _reconnecting,
-)
+from fastcs.connections.connection import _declared_subconnections
+from fastcs.connections.disconnect_on import _reconnecting
 from fastcs.controllers.base_controller import BaseController
 from fastcs.controllers.controller import Controller
 from fastcs.controllers.controller_api import ControllerAPI
@@ -299,9 +297,13 @@ class ControllerRunner:
 
             token = _reconnecting.set(connection)
             try:
+                await connection.stop_tasks()
                 await connection.close()
+                downs = connection.state.downs
                 await connection.connect()
                 introspection = await _introspect(connection)
+                if connection.state.downs != downs:
+                    raise ConnectionError(f"{name} went down again while reconnecting")
             except Exception:
                 logger.exception(
                     "Reconnect failed", connection=name, attempt=attempt + 1
@@ -346,6 +348,7 @@ class ControllerRunner:
         while self._connections:
             connection = self._connections.pop()
             try:
+                await connection.stop_tasks()
                 await connection.close()
             except Exception:
                 logger.exception("Exception closing connection", connection=connection)

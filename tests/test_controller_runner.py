@@ -125,6 +125,25 @@ async def test_connection_opened_before_construction_and_closed_on_stop():
     assert events == ["connect", "construct", "close"]
 
 
+class ListeningConnection(RecordingConnection):
+    async def connect(self) -> None:
+        await super().connect()
+        self.listener = self.start_task(asyncio.sleep(10))
+
+
+@pytest.mark.asyncio
+async def test_connection_tasks_stopped_on_stop():
+    connection = ListeningConnection([])
+    runner = await ControllerRunner.build(
+        [ControllerSpec("A", HoldingController, connection)]
+    )
+
+    await runner.start()
+    await runner.stop()
+
+    assert connection.listener.cancelled()
+
+
 class UnheldController(Controller):
     def __init__(self, connection: Connection) -> None:
         super().__init__()

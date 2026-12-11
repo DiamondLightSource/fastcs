@@ -6,12 +6,10 @@ from typing import Any
 
 import httpx
 
-from fastcs.connections.connection import (
-    Connection,
-    DisconnectedError,
-    IntrospectionT,
-    disconnect_on,
-)
+from fastcs.connections.connection import Connection
+from fastcs.connections.disconnect_on import disconnect_on
+from fastcs.connections.introspection import IntrospectionT
+from fastcs.connections.state import DisconnectedError
 from fastcs.tracer import Tracer
 
 
