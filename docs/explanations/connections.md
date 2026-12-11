@@ -23,9 +23,32 @@ reply = await connection.query("R?")  # sends "R?\r\n", returns the reply withou
 ```
 
 For binary protocols, `write_bytes` and `query_bytes` send raw bytes without a
-terminator. If an exchange fails or takes longer than `timeout`, the link is closed and
-later calls raise `DisconnectedError`. If the link fails, such as the device closing the
-socket or a serial adapter being unplugged, the exchange raises `ConnectionError`.
+terminator. A query that takes longer than `timeout`, or its own `timeout=`, raises
+`TimeoutError` and fails only that query, as a busy device may just be silent. A reply
+that arrives after that is taken as the reply to the next query. If the link fails,
+such as the device closing the socket or a serial adapter being unplugged, the
+connection is marked down, whether or not a query is waiting, and the query raises
+`ConnectionError`.
+
+Both read everything the device sends in the background, so they can also take
+messages the device sends unprompted, and replies of several lines:
+
+```python
+async def on_manual(line: str) -> None:
+    await mode.update("manual")
+
+# Lines starting "*manual" go to on_manual instead of being read as a reply
+connection.add_handler("*manual", on_manual)
+
+# Sends "tapeleft", returns ["*tape:12,40", "*ready:00,00,00"]
+lines = await connection.query_until("tapeleft", until="*ready")
+
+# A move that takes up to 2 minutes
+await connection.query_until("xpeel:41", until="*ready", timeout=150)
+```
+
+A line that no handler or query takes is logged by `unexpected`, which a subclass can
+override.
 
 `HTTPConnection` talks to a device with a JSON API. `get`, `put`, `post` and `delete`
 take a path relative to its `url`, send JSON, and return the parsed reply. An error
@@ -39,10 +62,10 @@ await connection.put("/rate", json=5)
 rate = await connection.get("/rate")
 ```
 
-Like the other connections, it raises `TimeoutError` when the device doesn't answer in
-time, but leaves the link open, as one slow request doesn't mean the server has gone. It
-raises `ConnectionError` when the server can't be reached, and closes the link so later
-calls raise `DisconnectedError`.
+It raises `TimeoutError` when the device doesn't answer in time, and leaves the link
+open, as one slow request doesn't mean the server has gone. It raises `ConnectionError`
+when the server can't be reached, and closes the link so later calls raise
+`DisconnectedError`.
 
 ## When the link goes down
 
@@ -115,6 +138,34 @@ class OdinConnection(HTTPConnection[OdinIntrospection]):
 
 Return `True` to stop with an `IntrospectionMismatchError`.
 
+### Connections the device talks on
+
+A connection that listens for what the device sends, rather than only asking, runs
+its listening loop with `start_task`. FastCS cancels it before `close()`, including
+before each reconnect. When the loop finds the link has gone, it calls `link_lost()`,
+which marks the connection down:
+
+```python
+class EventConnection(Connection):
+    async def connect(self) -> None:
+        self._stream = await open_stream(self.url)
+        self.start_task(self._listen())
+
+    async def _listen(self) -> None:
+        try:
+            async for event in self._stream:
+                ...
+        except ConnectionError as e:
+            self.link_lost(e)
+```
+
+For a library that reports a lost link with a callback, often from a thread of its own,
+pass it `link_lost`, which is safe to call from any thread:
+
+```python
+client.on_disconnect = connection.link_lost
+```
+
 ### Checking the device answers
 
 Opening a link doesn't always mean the device is there. A serial port opens whether or
@@ -124,8 +175,9 @@ connection up, the next call would fail, and it would cycle down and up again wi
 using up `reconnect_attempts`.
 
 For these devices, set `ping_query` on `IPConnection` or `SerialConnection` to a query
-the device always answers. `connect()` sends it once the link is open, and fails if no
-reply comes within `timeout`, so a reconnect only works once the device itself answers.
+the device always answers. `connect()` sends it once the link is open, and fails if
+nothing comes back within `timeout`, so a reconnect only works once the device itself
+answers. Any line back counts, even one a handler takes.
 Set it on a subclass for every instance, or in a connection's block in `fastcs.yaml`
 for just that one:
 
@@ -144,8 +196,7 @@ connections:
 
 ### Reconnect settings
 
-Each connection's block in `fastcs.yaml` can set how it reconnects, and how many
-timeouts mean it has gone:
+Each connection's block in `fastcs.yaml` can set how it reconnects:
 
 ```yaml
 connections:
@@ -154,7 +205,6 @@ connections:
     port: 4000
     reconnect_attempts: 5
     reconnect_period: 2.0
-    disconnect_after_timeouts: 1
 ```
 
 `reconnect_attempts: 0` or `null` means stop as soon as the connection goes down. That
@@ -184,11 +234,10 @@ connection = IPConnection("10.0.0.5", 4000).set_reconnect(
 | `HTTPConnection` | 60 | 5.0 |
 | `SerialConnection` | 10 | 1.0 |
 
-`disconnect_after_timeouts` is 1 unless a class sets it, and must be at least 1. It only
-applies to methods whose `@disconnect_on` lists `TimeoutError`, so `HTTPConnection`'s
-timeouts never mark it down. `IPConnection` and `SerialConnection` close the link on a
-timeout, so a late reply isn't read as the reply to the next exchange, and a higher
-value only delays marking them down until the next call.
+`disconnect_after_timeouts`, also settable in `fastcs.yaml`, is how many timeouts in a
+row mean the link has gone. It is 1 unless a class sets it, and must be at least 1. It
+only applies to methods whose `@disconnect_on` lists `TimeoutError`, so it has no
+effect on the built-in connections, whose timeouts never mark them down.
 
 ### Which controllers a connection belongs to
 
