@@ -12,6 +12,11 @@ async def _reply_to_r(reader: asyncio.StreamReader, writer: asyncio.StreamWriter
             writer.write(b"5\r\n")
         elif line == b"LONG?\r\n":
             writer.write(b"12345\r\n")
+        elif line == b"TAPE?\r\n":
+            writer.write(b"*tape:12\r\n*ready\r\n")
+        elif line == b"PRESS\r\n":
+            # As if a front panel button was pressed, which isn't a reply
+            writer.write(b"*manual\r\n")
         await writer.drain()
 
 
@@ -40,14 +45,57 @@ async def test_connect_when_connected_raises(connection: IPConnection):
 
 
 @pytest.mark.asyncio
-async def test_timeout_marks_down_and_closes_connection(connection: IPConnection):
+async def test_timeout_fails_only_that_query(connection: IPConnection):
     connection.state = ConnectionState()
     with pytest.raises(TimeoutError):
-        await connection.query("NO_REPLY?")
-    assert not connection.state.up
+        await connection.query("NO_REPLY?", timeout=0.05)
+    assert connection.state.up
 
-    with pytest.raises(DisconnectedError):
-        await connection.write("R=5")
+    assert await connection.query("R?") == "5"
+
+
+@pytest.mark.asyncio
+async def test_stuck_write_times_out(
+    connection: IPConnection, monkeypatch: pytest.MonkeyPatch
+):
+    async def stuck(data: bytes) -> None:
+        await asyncio.sleep(10)
+
+    monkeypatch.setattr(connection, "_write", stuck)
+    with pytest.raises(TimeoutError):
+        await connection.query("R?", timeout=0.05)
+
+
+@pytest.mark.asyncio
+async def test_query_until_collects_lines_up_to_until(connection: IPConnection):
+    lines = await connection.query_until("TAPE?", until="*ready")
+    assert lines == ["*tape:12", "*ready"]
+
+    assert await connection.query("R?") == "5"
+
+
+@pytest.mark.asyncio
+async def test_handler_takes_unsolicited_lines(connection: IPConnection):
+    handled: asyncio.Queue[str] = asyncio.Queue()
+    connection.add_handler("*manual", handled.put)
+
+    await connection.write("PRESS")
+    assert await asyncio.wait_for(handled.get(), timeout=1) == "*manual"
+
+    assert await connection.query("R?") == "5"
+
+
+@pytest.mark.asyncio
+async def test_unclaimed_line_goes_to_unexpected(
+    connection: IPConnection, monkeypatch: pytest.MonkeyPatch
+):
+    unexpected: asyncio.Queue[str] = asyncio.Queue()
+    monkeypatch.setattr(connection, "unexpected", unexpected.put_nowait)
+
+    await connection.write("PRESS")
+    assert await asyncio.wait_for(unexpected.get(), timeout=1) == "*manual"
+
+    assert await connection.query("R?") == "5"
 
 
 @pytest.mark.asyncio
@@ -72,6 +120,21 @@ async def test_connect_fails_if_ping_query_not_answered():
 
 
 @pytest.mark.asyncio
+async def test_ping_query_answered_by_a_handled_line():
+    server = await asyncio.start_server(_reply_to_r, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    connection = IPConnection("127.0.0.1", port, timeout=0.1, ping_query="PRESS")
+    handled: asyncio.Queue[str] = asyncio.Queue()
+    connection.add_handler("*manual", handled.put)
+
+    await connection.connect()
+    assert await asyncio.wait_for(handled.get(), timeout=1) == "*manual"
+
+    await connection.close()
+    server.close()
+
+
+@pytest.mark.asyncio
 async def test_write_and_bytes_methods(connection: IPConnection):
     await connection.write("R=5")
     await connection.write_bytes(b"R=6\r\n")
@@ -88,18 +151,38 @@ async def test_device_hanging_up_raises_connection_error():
     server = await asyncio.start_server(hang_up, "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
     connection = IPConnection("127.0.0.1", port, timeout=0.1)
+    connection.state = ConnectionState()
     await connection.connect()
 
     with pytest.raises(ConnectionError, match="closed the link"):
         await connection.query("R?")
+    assert not connection.state.up
     with pytest.raises(DisconnectedError):
         await connection.write("R=5")
 
+    await connection.close()
     server.close()
 
 
 @pytest.mark.asyncio
-async def test_reply_longer_than_limit_raises_and_closes_connection():
+async def test_device_closing_an_idle_link_marks_down():
+    async def hang_up(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+        writer.close()
+
+    server = await asyncio.start_server(hang_up, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    connection = IPConnection("127.0.0.1", port, timeout=0.1)
+    connection.state = ConnectionState()
+    await connection.connect()
+
+    await asyncio.wait_for(connection.state.wait_down(), timeout=1)
+
+    await connection.close()
+    server.close()
+
+
+@pytest.mark.asyncio
+async def test_reply_longer_than_limit_fails_only_that_query():
     server = await asyncio.start_server(_reply_to_r, "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
     connection = IPConnection("127.0.0.1", port, timeout=0.1, limit=4)
@@ -107,9 +190,9 @@ async def test_reply_longer_than_limit_raises_and_closes_connection():
 
     with pytest.raises(ValueError, match="longer than 4 bytes"):
         await connection.query("LONG?")
-    with pytest.raises(DisconnectedError):
-        await connection.write("R=5")
+    assert await connection.query("R?") == "5"
 
+    await connection.close()
     server.close()
 
 

@@ -1,3 +1,6 @@
+import asyncio
+import threading
+
 import pytest
 
 from fastcs.connections import (
@@ -120,3 +123,19 @@ def test_set_reconnect_on_connection():
     assert connection.disconnect_after_timeouts == 3
     with pytest.raises(ValueError, match="must be at least 1"):
         connection.set_reconnect(attempts=5, period=1.0, disconnect_after_timeouts=0)
+
+
+@pytest.mark.asyncio
+async def test_link_lost_from_a_thread_running_its_own_loop_marks_down():
+    connection = _FlakyConnection()
+    connection.state = ConnectionState()
+
+    async def report() -> None:
+        connection.link_lost()
+
+    thread = threading.Thread(target=asyncio.run, args=(report(),))
+    thread.start()
+    thread.join()
+
+    await asyncio.wait_for(connection.state.wait_down(), timeout=1)
+    await connection.stop_tasks()
