@@ -39,7 +39,8 @@ def disconnect_on(*errors: Any) -> Any:
 
     If ``errors`` includes `TimeoutError`, directly or through a base class like
     `OSError`, a timeout only marks it down once there have been the connection's
-    ``disconnect_after_timeouts`` in a row. A call that returns starts the count again.
+    ``disconnect_after_timeouts`` in a row, or never if that is None. A call that
+    returns starts the count again.
 
     Example::
 
@@ -83,8 +84,8 @@ def disconnect_on(*errors: Any) -> Any:
                 result = await method(self, *args, **kwargs)
             except TimeoutError:
                 # Before link_errors, which may include it through a base class
-                if counts_timeouts:
-                    limit = self.disconnect_after_timeouts
+                limit = self.disconnect_after_timeouts
+                if counts_timeouts and limit is not None:
                     if self.state.count_timeout() >= limit:
                         self.state.mark_down()
                 raise

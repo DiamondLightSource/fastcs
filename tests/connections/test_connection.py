@@ -105,8 +105,21 @@ async def test_timeouts_mark_down_after_disconnect_after_timeouts_in_a_row():
     assert not connection.state.up
 
 
+@pytest.mark.asyncio
+async def test_timeouts_never_mark_down_when_disconnect_after_timeouts_is_none():
+    connection = _SlowConnection().set_reconnect(
+        attempts=None, period=None, disconnect_after_timeouts=None
+    )
+    connection.state = ConnectionState()
+
+    for _ in range(3):
+        with pytest.raises(TimeoutError):
+            await connection.read(TimeoutError())
+    assert connection.state.up
+
+
 def test_disconnect_after_timeouts_must_be_at_least_one():
-    with pytest.raises(TypeError, match="must be an integer of at least 1"):
+    with pytest.raises(TypeError, match="must be None or an integer of at least 1"):
 
         class _NeverConnection(_FlakyConnection):
             disconnect_after_timeouts = 0
@@ -120,6 +133,8 @@ def test_set_reconnect_on_connection():
         connection.set_reconnect(attempts=5, period=None)
 
     connection.set_reconnect(attempts=5, period=1.0, disconnect_after_timeouts=3)
+    assert connection.disconnect_after_timeouts == 3
+    connection.set_reconnect(attempts=5, period=1.0)  # Left out, so kept
     assert connection.disconnect_after_timeouts == 3
     with pytest.raises(ValueError, match="must be at least 1"):
         connection.set_reconnect(attempts=5, period=1.0, disconnect_after_timeouts=0)

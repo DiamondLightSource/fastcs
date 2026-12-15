@@ -6,7 +6,7 @@ import inspect
 import sys
 from abc import ABC, abstractmethod
 from collections.abc import Coroutine, Sequence
-from types import UnionType
+from types import EllipsisType, UnionType
 from typing import Any, ClassVar, Generic, Self, Union, cast, get_args, get_origin
 
 from fastcs.connections.disconnect_on import _reconnecting, disconnect_on
@@ -40,8 +40,8 @@ class Connection(ABC, Generic[IntrospectionT]):
     reconnect_period: float | None = None
 
     # How many timeouts in a row mean the link has gone, from @disconnect_on methods
-    # that list TimeoutError
-    disconnect_after_timeouts: int = 1
+    # that list TimeoutError. None means timeouts never mark it down
+    disconnect_after_timeouts: int | None = 1
 
     _introspection: IntrospectionT
     _introspection_structure: Any
@@ -53,7 +53,7 @@ class Connection(ABC, Generic[IntrospectionT]):
 
         Raises:
             TypeError: If ``reconnect_attempts`` is set without ``reconnect_period``,
-                or ``disconnect_after_timeouts`` isn't an integer of at least 1
+                or ``disconnect_after_timeouts`` isn't None or an integer of at least 1
 
         """
         super().__init_subclass__(**kwargs)
@@ -62,10 +62,10 @@ class Connection(ABC, Generic[IntrospectionT]):
                 f"{cls.__name__} sets reconnect_attempts but not reconnect_period"
             )
         timeouts = cls.disconnect_after_timeouts
-        if not isinstance(timeouts, int) or timeouts < 1:
+        if timeouts is not None and (not isinstance(timeouts, int) or timeouts < 1):
             raise TypeError(
                 f"{cls.__name__} sets disconnect_after_timeouts to {timeouts!r}, but "
-                "it must be an integer of at least 1"
+                "it must be None or an integer of at least 1"
             )
 
     def set_reconnect(
@@ -73,7 +73,7 @@ class Connection(ABC, Generic[IntrospectionT]):
         *,
         attempts: int | None,
         period: float | None,
-        disconnect_after_timeouts: int | None = None,
+        disconnect_after_timeouts: int | None | EllipsisType = ...,
     ) -> Self:
         """Set this connection's ``reconnect_attempts`` and ``reconnect_period``, and
         optionally its ``disconnect_after_timeouts``, instead of using its class's.
@@ -88,7 +88,8 @@ class Connection(ABC, Generic[IntrospectionT]):
             attempts: How many times to try to reconnect. None or 0 means don't
             period: How many seconds apart to try
             disconnect_after_timeouts: How many timeouts in a row mean the link has
-                gone, or None to keep the class's
+                gone, or None for timeouts to never mark it down. Left out, it keeps
+                the class's
 
         Returns:
             This connection
@@ -103,7 +104,8 @@ class Connection(ABC, Generic[IntrospectionT]):
                 f"{type(self).__name__} sets reconnect attempts but not reconnect "
                 "period"
             )
-        if disconnect_after_timeouts is not None and disconnect_after_timeouts < 1:
+        timeouts = disconnect_after_timeouts
+        if isinstance(timeouts, int) and timeouts < 1:
             raise ValueError(
                 f"{type(self).__name__} sets disconnect_after_timeouts to "
                 f"{disconnect_after_timeouts}, but it must be at least 1"
@@ -111,8 +113,8 @@ class Connection(ABC, Generic[IntrospectionT]):
 
         self.reconnect_attempts = attempts
         self.reconnect_period = period
-        if disconnect_after_timeouts is not None:
-            self.disconnect_after_timeouts = disconnect_after_timeouts
+        if not isinstance(timeouts, EllipsisType):
+            self.disconnect_after_timeouts = timeouts
 
         return self
 
