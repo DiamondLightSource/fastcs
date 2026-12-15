@@ -8,8 +8,9 @@ class IPConnection(StreamConnection[IntrospectionT]):
     """A TCP link to a device that exchanges terminated messages.
 
     Disconnects on:
-        ConnectionError: If the link fails or the device closes it. A query that
-            times out only fails that query
+        OSError: If the link fails or the device closes it
+        TimeoutError: Once there have been ``disconnect_after_timeouts`` in a row.
+            None by default, so a query that times out only fails that query
 
     Args:
         ip: The address to connect to
@@ -63,19 +64,13 @@ class IPConnection(StreamConnection[IntrospectionT]):
     async def _read(self) -> bytes:
         assert self._streams is not None
         reader, _ = self._streams
-        try:
-            return await reader.read(self.limit)
-        except OSError as e:
-            raise ConnectionError(f"{self.address} failed") from e
+        return await reader.read(self.limit)
 
     async def _write(self, data: bytes) -> None:
         assert self._streams is not None
         _, writer = self._streams
-        try:
-            writer.write(data)
-            await writer.drain()
-        except OSError as e:
-            raise ConnectionError(f"{self.address} failed") from e
+        writer.write(data)
+        await writer.drain()
 
     async def _close(self) -> None:
         streams, self._streams = self._streams, None

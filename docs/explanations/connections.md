@@ -24,11 +24,11 @@ reply = await connection.query("R?")  # sends "R?\r\n", returns the reply withou
 
 For binary protocols, `write_bytes` and `query_bytes` send raw bytes without a
 terminator. A query that takes longer than `timeout`, or its own `timeout=`, raises
-`TimeoutError` and fails only that query, as a busy device may just be silent. A reply
-that arrives after that is taken as the reply to the next query. If the link fails,
-such as the device closing the socket or a serial adapter being unplugged, the
-connection is marked down, whether or not a query is waiting, and the query raises
-`ConnectionError`.
+`TimeoutError` and by default fails only that query, as a busy device may just be
+silent. A reply that arrives after that is taken as the reply to the next query. If
+the link fails, such as the device closing the socket or a serial adapter being
+unplugged, the connection is marked down, whether or not a query is waiting, and the
+query raises an `OSError`, such as `ConnectionError`.
 
 Both read everything the device sends in the background, so they can also take
 messages the device sends unprompted, and replies of several lines:
@@ -92,7 +92,8 @@ means the link has gone.
 
 If `TimeoutError` is listed, directly or through a base class like `OSError`, timeouts
 are counted: the connection is marked down after `disconnect_after_timeouts` in a row,
-1 by default, and any call that works starts the count again.
+1 by default, and any call that works starts the count again. If it is `None`,
+timeouts never mark the connection down.
 
 While it's down, decorated methods raise `DisconnectedError` without touching the
 device, except when called from the connection's own `connect()` or `introspect()` while
@@ -235,9 +236,12 @@ connection = IPConnection("10.0.0.5", 4000).set_reconnect(
 | `SerialConnection` | 10 | 1.0 |
 
 `disconnect_after_timeouts`, also settable in `fastcs.yaml`, is how many timeouts in a
-row mean the link has gone. It is 1 unless a class sets it, and must be at least 1. It
-only applies to methods whose `@disconnect_on` lists `TimeoutError`. `HTTPConnection`
-sets it to 3, as a slow request doesn't mean the server has gone.
+row mean the link has gone, or `null` for never. It is 1 unless a class sets it, and a
+number must be at least 1. It only applies to methods whose `@disconnect_on` lists
+`TimeoutError`. `HTTPConnection` sets it to 3, as a slow request doesn't mean the server
+has gone. `IPConnection` and `SerialConnection` set it to `None`, so a timeout only
+fails that query, but a device that is never slow can set it to mark the connection
+down after a few timeouts in a row.
 
 ### Which controllers a connection belongs to
 

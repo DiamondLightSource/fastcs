@@ -1,7 +1,6 @@
 from typing import Literal
 
 import aioserial
-import serial
 
 from fastcs.connections.builtin.stream_connection import StreamConnection
 from fastcs.connections.introspection import IntrospectionT
@@ -11,9 +10,11 @@ class SerialConnection(StreamConnection[IntrospectionT]):
     """A serial link to a device that exchanges terminated messages.
 
     Disconnects on:
-        ConnectionError: If the port fails, such as an unplugged adapter, or a write
-            is held up by flow control for longer than ``timeout``. A query that
-            times out waiting for its reply only fails that query
+        OSError: If the port fails, such as an unplugged adapter, or a write is held
+            up by flow control for longer than ``timeout``, as
+            ``serial.SerialException`` is an ``OSError``
+        TimeoutError: Once there have been ``disconnect_after_timeouts`` in a row.
+            None by default, so a query that times out only fails that query
 
     Args:
         port: The serial port to open
@@ -92,19 +93,13 @@ class SerialConnection(StreamConnection[IntrospectionT]):
 
     async def _read(self) -> bytes:
         assert self._serial is not None
-        try:
-            # Wait for one byte, then take whatever else has arrived with it
-            data = await self._serial.read_async(1)
-            return data + self._serial.read(self._serial.in_waiting)
-        except serial.SerialException as e:
-            raise ConnectionError(f"{self.port} failed") from e
+        # Wait for one byte, then take whatever else has arrived with it
+        data = await self._serial.read_async(1)
+        return data + self._serial.read(self._serial.in_waiting)
 
     async def _write(self, data: bytes) -> None:
         assert self._serial is not None
-        try:
-            await self._serial.write_async(data)
-        except serial.SerialException as e:
-            raise ConnectionError(f"{self.port} failed") from e
+        await self._serial.write_async(data)
 
     async def _close(self) -> None:
         port, self._serial = self._serial, None

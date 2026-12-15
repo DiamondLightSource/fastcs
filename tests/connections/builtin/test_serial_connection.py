@@ -57,7 +57,7 @@ async def test_write_and_bytes_methods(connection: SerialConnection):
 
 
 @pytest.mark.asyncio
-async def test_device_hanging_up_raises_connection_error():
+async def test_device_hanging_up_marks_down():
     def hang_up(device: int):
         os.read(device, 1024)
         os.write(device, b"partial")
@@ -70,7 +70,7 @@ async def test_device_hanging_up_raises_connection_error():
     connection.state = ConnectionState()
     await connection.connect()
 
-    with pytest.raises(ConnectionError, match="failed"):
+    with pytest.raises(OSError):
         await connection.query("R?")
     assert not connection.state.up
     with pytest.raises(DisconnectedError):

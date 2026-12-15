@@ -55,6 +55,17 @@ async def test_timeout_fails_only_that_query(connection: IPConnection):
 
 
 @pytest.mark.asyncio
+async def test_timeouts_mark_down_when_disconnect_after_timeouts_set(
+    connection: IPConnection,
+):
+    connection.state = ConnectionState()
+    connection.set_reconnect(attempts=None, period=None, disconnect_after_timeouts=1)
+    with pytest.raises(TimeoutError):
+        await connection.query("NO_REPLY?", timeout=0.05)
+    assert not connection.state.up
+
+
+@pytest.mark.asyncio
 async def test_stuck_write_times_out(
     connection: IPConnection, monkeypatch: pytest.MonkeyPatch
 ):

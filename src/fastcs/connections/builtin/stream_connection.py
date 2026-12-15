@@ -87,8 +87,10 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
     ``unexpected``.
 
     Disconnects on:
-        ConnectionError: If the link fails or the device closes it, even with no
-            query waiting. A query that times out only fails that query
+        OSError: If the link fails or the device closes it, even with no query
+            waiting
+        TimeoutError: Once there have been ``disconnect_after_timeouts`` in a row.
+            None by default, so a query that times out only fails that query
 
     Args:
         terminator: Added to the end of each message, and marks the end of each reply
@@ -106,6 +108,9 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
     # Sent once the link is open, to check the device answers, e.g. "*IDN?". Any
     # line back counts, even one a handler takes
     ping_query: str | None = None
+
+    # A busy device may just be silent, so a timeout only fails that query
+    disconnect_after_timeouts = None
 
     def __init__(
         self,
@@ -145,7 +150,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         """Wait for some bytes from the link, returning ``b""`` if it has closed.
 
         Raises:
-            ConnectionError: If the link fails
+            OSError: If the link fails
 
         """
 
@@ -154,7 +159,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         """Send bytes on the link.
 
         Raises:
-            ConnectionError: If the link fails
+            OSError: If the link fails
 
         """
 
@@ -225,18 +230,18 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         self._fail_waiter(DisconnectedError(f"{self.address} is not connected"))
         await self._close()
 
-    @disconnect_on(ConnectionError)
+    @disconnect_on(OSError)
     async def write(self, message: str) -> None:
         """Send a message, adding the terminator.
 
         Raises:
             DisconnectedError: If the link is down or closed
-            ConnectionError: If the link fails
+            OSError: If the link fails, such as the device closing it
 
         """
         await self._exchange(self._encode(message))
 
-    @disconnect_on(ConnectionError)
+    @disconnect_on(OSError)
     async def query(self, message: str, timeout: float | None = None) -> str:
         """Send a message and wait for the reply.
 
@@ -249,15 +254,16 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
         Raises:
             DisconnectedError: If the link is down or closed
-            ConnectionError: If the link fails
+            OSError: If the link fails, such as the device closing it
             TimeoutError: If sending and the reply take longer than the timeout. A
-                reply that comes later is taken as the reply to the next query
+                reply that comes later is taken as the reply to the next query.
+                Disconnects after ``disconnect_after_timeouts`` in a row, if set
             ValueError: If the reply is longer than ``limit`` or can't be decoded
 
         """
         return await self._exchange(self._encode(message), _Waiter(), timeout)
 
-    @disconnect_on(ConnectionError)
+    @disconnect_on(OSError)
     async def query_until(
         self, message: str, until: str, timeout: float | None = None
     ) -> list[str]:
@@ -279,26 +285,27 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
         Raises:
             DisconnectedError: If the link is down or closed
-            ConnectionError: If the link fails
-            TimeoutError: If sending and the reply take longer than the timeout
+            OSError: If the link fails, such as the device closing it
+            TimeoutError: If sending and the reply take longer than the timeout.
+                Disconnects after ``disconnect_after_timeouts`` in a row, if set
             ValueError: If a line is longer than ``limit`` or can't be decoded
 
         """
         waiter = _Waiter(until=until)
         return await self._exchange(self._encode(message), waiter, timeout)
 
-    @disconnect_on(ConnectionError)
+    @disconnect_on(OSError)
     async def write_bytes(self, data: bytes) -> None:
         """Send raw bytes, without a terminator.
 
         Raises:
             DisconnectedError: If the link is down or closed
-            ConnectionError: If the link fails
+            OSError: If the link fails, such as the device closing it
 
         """
         await self._exchange(data)
 
-    @disconnect_on(ConnectionError)
+    @disconnect_on(OSError)
     async def query_bytes(
         self, data: bytes, size: int, timeout: float | None = None
     ) -> bytes:
@@ -314,8 +321,9 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
         Raises:
             DisconnectedError: If the link is down or closed
-            ConnectionError: If the link fails
-            TimeoutError: If sending and the reply take longer than the timeout
+            OSError: If the link fails, such as the device closing it
+            TimeoutError: If sending and the reply take longer than the timeout.
+                Disconnects after ``disconnect_after_timeouts`` in a row, if set
 
         """
         return await self._exchange(data, _Waiter(size=size), timeout)
@@ -361,7 +369,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
                 self._framer.feed(data)
                 self._dispatch()
-        except ConnectionError as e:
+        except OSError as e:
             self._fail_waiter(e)
             self.link_lost(e)
 
