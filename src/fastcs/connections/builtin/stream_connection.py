@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 from abc import abstractmethod
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
@@ -88,8 +89,8 @@ class _PendingReply:
 class StreamConnection(Connection[IntrospectionT], Tracer):
     """A link to a device that exchanges terminated messages over a byte stream,
     read by a task that sends each line to a handler, the waiting query, or
-    ``unexpected``. A new transport subclasses it and implements ``address``,
-    ``_open``, ``_read``, ``_write`` and ``_close``.
+    ``unexpected``. A new kind of link subclasses it and implements ``address`` and
+    ``_open``, which returns the link as an asyncio stream pair.
 
     Disconnects on:
         OSError: If the link fails or the device closes it, even with no query
@@ -139,6 +140,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         self._reader: asyncio.Task | None = None
         self._pending: _PendingReply | None = None
         self._lock = asyncio.Lock()
+        self._streams: tuple[asyncio.StreamReader, asyncio.StreamWriter] | None = None
 
     @property
     @abstractmethod
@@ -146,30 +148,13 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         """Where the link goes, for messages, e.g. ``10.0.0.5:4000``"""
 
     @abstractmethod
-    async def _open(self) -> None:
-        """Open the link"""
+    async def _open(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+        """Open the link.
 
-    @abstractmethod
-    async def _read(self) -> bytes:
-        """Wait for some bytes from the link, returning ``b""`` if it has closed.
-
-        Raises:
-            OSError: If the link fails
+        Returns:
+            A reader and writer for the link, where closing the writer closes it
 
         """
-
-    @abstractmethod
-    async def _write(self, data: bytes) -> None:
-        """Send bytes on the link.
-
-        Raises:
-            OSError: If the link fails
-
-        """
-
-    @abstractmethod
-    async def _close(self) -> None:
-        """Close the link, if it's open"""
 
     async def connect(self) -> None:
         """Open the link and start reading, then send ``ping_query``, if set.
@@ -194,7 +179,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
             # Before opening, so a bad encoding doesn't leave the link open
             buffer = _LineBuffer(self.terminator.encode(self.encoding), self.limit)
-            await self._open()
+            self._streams = await self._open()
             self._buffer = buffer
             self._reader = self.start_task(self._read_forever())
 
@@ -346,6 +331,38 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         if size < 0:
             raise ValueError(f"size must not be negative, not {size}")
         return await self._exchange(data, _PendingReply(size=size), timeout)
+
+    async def _read(self) -> bytes:
+        """Wait for some bytes from the link, returning ``b""`` if it has closed.
+
+        Raises:
+            OSError: If the link fails
+
+        """
+        assert self._streams is not None
+        reader, _ = self._streams
+        return await reader.read(self.limit)
+
+    async def _write(self, data: bytes) -> None:
+        """Send bytes on the link.
+
+        Raises:
+            OSError: If the link fails
+
+        """
+        assert self._streams is not None
+        _, writer = self._streams
+        writer.write(data)
+        await writer.drain()
+
+    async def _close(self) -> None:
+        """Close the link, if it's open, and wait until it has closed"""
+        streams, self._streams = self._streams, None
+        if streams is not None:
+            _, writer = streams
+            writer.close()
+            with contextlib.suppress(OSError):  # Already reported if the link failed
+                await writer.wait_closed()
 
     def _encode(self, message: str) -> bytes:
         """The bytes to send for a message, with the terminator added"""

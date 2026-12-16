@@ -1,5 +1,4 @@
 import asyncio
-import contextlib
 from typing import Literal
 
 from fastcs.connections.builtin.serial_backends import open_serial_connection
@@ -62,13 +61,12 @@ class SerialConnection(StreamConnection[IntrospectionT]):
         self.stopbits = stopbits
         self.rtscts = rtscts
         self.xonxoff = xonxoff
-        self._streams: tuple[asyncio.StreamReader, asyncio.StreamWriter] | None = None
 
     @property
     def address(self) -> str:
         return self.port
 
-    async def _open(self) -> None:
+    async def _open(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
         """Open the serial port.
 
         Raises:
@@ -76,7 +74,7 @@ class SerialConnection(StreamConnection[IntrospectionT]):
             ValueError: If a setting isn't supported, such as a non-standard baud rate
 
         """
-        self._streams = await open_serial_connection(
+        return await open_serial_connection(
             url=self.port,
             baudrate=self.baud,
             bytesize=self.bytesize,
@@ -86,21 +84,3 @@ class SerialConnection(StreamConnection[IntrospectionT]):
             xonxoff=self.xonxoff,
             exclusive=True,
         )
-
-    async def _read(self) -> bytes:
-        assert self._streams is not None
-        reader, _ = self._streams
-        return await reader.read(self.limit)
-
-    async def _write(self, data: bytes) -> None:
-        assert self._streams is not None
-        _, writer = self._streams
-        writer.write(data)
-        await writer.drain()
-
-    async def _close(self) -> None:
-        streams, self._streams = self._streams, None
-        if streams is not None:
-            streams[1].close()
-            with contextlib.suppress(OSError):  # Already reported if the port failed
-                await streams[1].wait_closed()
