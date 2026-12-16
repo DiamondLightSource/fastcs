@@ -1,6 +1,176 @@
-import pytest
+import asyncio
 
+import pytest
+import pytest_asyncio
+
+from fastcs.connections import ConnectionState, DisconnectedError, IPConnection
 from fastcs.connections.builtin.stream_connection import _LineBuffer
+
+
+async def _peeler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+    try:
+        while line := await reader.readuntil(b"\r\n"):
+            match line.strip():
+                case b"*stat":
+                    writer.write(b"*ready\r\n")
+                case b"tapeleft":
+                    writer.write(b"*tape:12,40\r\n*ready:00,00,00\r\n")
+                case b"xpeel:41":
+                    # Busy for longer than the default timeout, and someone presses
+                    # the front panel part way through
+                    writer.write(b"*ack\r\n*manual\r\n")
+                    await writer.drain()
+                    await asyncio.sleep(0.2)
+                    writer.write(b"*ready:00,00,00\r\n")
+                case b"reset":
+                    writer.write(b"*poweron\r\n")
+            await writer.drain()
+    except (asyncio.IncompleteReadError, ConnectionError):
+        writer.close()
+
+
+class PeelerConnection(IPConnection):
+    ping_query = "*stat"
+
+    def __init__(self, ip: str, port: int):
+        super().__init__(ip, port, timeout=0.1)
+        self.manual: asyncio.Queue[str] = asyncio.Queue()
+        self.unclaimed: asyncio.Queue[str] = asyncio.Queue()
+        self.add_handler("*manual", self.manual.put)
+
+    def unexpected(self, line: str) -> None:
+        self.unclaimed.put_nowait(line)
+
+
+@pytest_asyncio.fixture
+async def port():
+    server = await asyncio.start_server(_peeler, "127.0.0.1", 0)
+    yield server.sockets[0].getsockname()[1]
+    server.close()
+
+
+@pytest_asyncio.fixture
+async def connection(port: int):
+    connection = IPConnection("127.0.0.1", port, timeout=0.1)
+    connection.state = ConnectionState()
+    await connection.connect()
+    yield connection
+    await connection.close()
+
+
+@pytest.mark.asyncio
+async def test_peeler_connection(port: int):
+    connection = PeelerConnection("127.0.0.1", port)
+    connection.state = ConnectionState()
+    await connection.connect()
+
+    async with asyncio.timeout(2):
+        tape = await connection.query_until("tapeleft", until="*ready")
+        assert tape == ["*tape:12,40", "*ready:00,00,00"]
+
+        peel = await connection.query_until("xpeel:41", until="*ready", timeout=1)
+        assert peel == ["*ack", "*ready:00,00,00"]
+        assert await connection.manual.get() == "*manual"
+
+        await connection.write("reset")
+        assert await connection.unclaimed.get() == "*poweron"
+
+    assert connection.state.up
+    await connection.close()
+
+
+@pytest.mark.asyncio
+async def test_connect_when_connected_raises(connection: IPConnection):
+    with pytest.raises(RuntimeError, match="already connected"):
+        await connection.connect()
+
+    assert await connection.query("*stat") == "*ready"
+
+
+@pytest.mark.asyncio
+async def test_connect_fails_if_ping_query_not_answered(port: int):
+    connection = IPConnection("127.0.0.1", port, timeout=0.1, ping_query="silent")
+    with pytest.raises(TimeoutError):
+        await connection.connect()
+    with pytest.raises(DisconnectedError):
+        await connection.write("*stat")
+
+
+@pytest.mark.asyncio
+async def test_ping_query_answered_by_a_handled_line(port: int):
+    connection = IPConnection("127.0.0.1", port, timeout=0.1, ping_query="reset")
+    handled: asyncio.Queue[str] = asyncio.Queue()
+    connection.add_handler("*poweron", handled.put)
+
+    await connection.connect()
+    assert await asyncio.wait_for(handled.get(), timeout=1) == "*poweron"
+
+    await connection.close()
+
+
+@pytest.mark.asyncio
+async def test_timeout_fails_only_that_query(connection: IPConnection):
+    with pytest.raises(TimeoutError):
+        await connection.query("silent", timeout=0.05)
+    assert connection.state.up
+
+    assert await connection.query("*stat") == "*ready"
+
+
+@pytest.mark.asyncio
+async def test_timeouts_mark_down_when_disconnect_after_timeouts_set(
+    connection: IPConnection,
+):
+    connection.set_reconnect(attempts=None, period=None, disconnect_after_timeouts=1)
+    with pytest.raises(TimeoutError):
+        await connection.query("silent", timeout=0.05)
+    assert not connection.state.up
+
+
+@pytest.mark.asyncio
+async def test_stuck_write_times_out(
+    connection: IPConnection, monkeypatch: pytest.MonkeyPatch
+):
+    async def stuck(data: bytes) -> None:
+        await asyncio.sleep(10)
+
+    monkeypatch.setattr(connection, "_write", stuck)
+    with pytest.raises(TimeoutError):
+        await connection.query("*stat", timeout=0.05)
+
+
+@pytest.mark.asyncio
+async def test_reply_longer_than_limit_fails_only_that_query(port: int):
+    connection = IPConnection("127.0.0.1", port, timeout=0.1, limit=6)
+    await connection.connect()
+
+    with pytest.raises(ValueError, match="longer than 6 bytes"):
+        await connection.query("reset")  # "*poweron"
+    assert await connection.query("*stat") == "*ready"
+
+    await connection.close()
+
+
+@pytest.mark.asyncio
+async def test_device_closing_an_idle_link_marks_down():
+    async def hang_up(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+        writer.close()
+
+    server = await asyncio.start_server(hang_up, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    connection = IPConnection("127.0.0.1", port, timeout=0.1)
+    connection.state = ConnectionState()
+    await connection.connect()
+
+    await asyncio.wait_for(connection.state.wait_down(), timeout=1)
+
+    await connection.close()
+    server.close()
+
+
+def test_empty_terminator_raises():
+    with pytest.raises(ValueError, match="terminator must not be empty"):
+        IPConnection("127.0.0.1", 0, terminator="")
 
 
 def test_line_buffer_splits_lines_across_chunks():

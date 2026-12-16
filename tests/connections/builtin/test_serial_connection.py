@@ -3,12 +3,12 @@ import threading
 import time
 
 import pytest
-import pytest_asyncio
 
 from fastcs.connections import ConnectionState, DisconnectedError, SerialConnection
 
 
 def _reply_to_r(device: int):
+    r = b"5"
     buffer = b""
     while True:
         try:
@@ -18,42 +18,33 @@ def _reply_to_r(device: int):
 
         while b"\r\n" in buffer:
             line, buffer = buffer.split(b"\r\n", 1)
-            if line == b"R?":
-                os.write(device, b"5\r\n")
-            elif line == b"LONG?":
-                os.write(device, b"12345\r\n")
+            if line.startswith(b"R="):
+                r = line[2:]
+            elif line == b"R?":
+                os.write(device, r + b"\r\n")
 
 
-@pytest_asyncio.fixture
-async def connection():
+@pytest.mark.asyncio
+async def test_serial_connection():
     device, port = os.openpty()
     threading.Thread(target=_reply_to_r, args=(device,), daemon=True).start()
-    connection = SerialConnection(os.ttyname(port), timeout=0.1)
+    connection = SerialConnection(os.ttyname(port), timeout=0.1, ping_query="R?")
+    connection.state = ConnectionState()
     await connection.connect()
-    yield connection
+
+    await connection.write("R=7")
+    assert await connection.query("R?") == "7"
+    await connection.write_bytes(b"R=8\r\n")
+    assert await connection.query_bytes(b"R?\r\n", 3) == b"8\r\n"
+
+    await connection.close()
+    await connection.connect()  # Reopens the port, as on a reconnect
+    assert await connection.query("R?") == "8"
+    assert connection.state.up
+
     await connection.close()
     os.close(port)
     os.close(device)
-
-
-@pytest.mark.asyncio
-async def test_query_adds_and_strips_terminator(connection: SerialConnection):
-    assert await connection.query("R?") == "5"
-
-
-@pytest.mark.asyncio
-async def test_connect_when_connected_raises(connection: SerialConnection):
-    with pytest.raises(RuntimeError, match="already connected"):
-        await connection.connect()
-
-    assert await connection.query("R?") == "5"
-
-
-@pytest.mark.asyncio
-async def test_write_and_bytes_methods(connection: SerialConnection):
-    await connection.write("R=5")
-    await connection.write_bytes(b"R=6\r\n")
-    assert await connection.query_bytes(b"R?\r\n", 3) == b"5\r\n"
 
 
 @pytest.mark.asyncio
@@ -78,8 +69,3 @@ async def test_device_hanging_up_marks_down():
 
     await connection.close()
     os.close(port)
-
-
-def test_empty_terminator_raises():
-    with pytest.raises(ValueError, match="terminator must not be empty"):
-        SerialConnection("/dev/null", terminator="")
