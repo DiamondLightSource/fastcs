@@ -26,7 +26,9 @@ For binary protocols, `write_bytes` and `query_bytes` send raw bytes without a
 terminator. A call that takes longer than `timeout`, or a query's own `timeout=`,
 raises `TimeoutError` and by default fails only that call, as a busy device may just be
 silent. A reply that arrives after that goes to `unexpected`, or is taken as the reply
-to the next query if one is already waiting. If the link fails, such as the device
+to the next query if one is already waiting, and part of a reply joins the start of the
+next. A device whose replies must stay in step, such as a binary protocol, can set
+`disconnect_after_timeouts` to 1, so a timeout reconnects instead. If the link fails, such as the device
 closing the socket or a serial adapter being unplugged, the connection is marked down,
 whether or not a call is waiting, and the call raises an `OSError`, such as
 `ConnectionError`.

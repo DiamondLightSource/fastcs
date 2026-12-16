@@ -173,7 +173,7 @@ async def test_reply_longer_than_limit_fails_only_that_query(port: int):
 
 
 @pytest.mark.asyncio
-async def test_device_closing_an_idle_link_marks_down():
+async def test_device_closing_an_idle_link_marks_down_and_connect_reopens():
     async def hang_up(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         writer.close()
 
@@ -184,7 +184,7 @@ async def test_device_closing_an_idle_link_marks_down():
     await connection.connect()
 
     await asyncio.wait_for(connection.state.wait_down(), timeout=1)
-    await connection.connect()  # Without close, as when used on its own
+    await connection.connect()  # Reopens without close, though the state stays down
 
     await connection.close()
     server.close()
