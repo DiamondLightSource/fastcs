@@ -67,9 +67,25 @@ async def connection(server: ThreadingHTTPServer):
 
 
 @pytest.mark.asyncio
-async def test_put_then_get_json(connection: HTTPConnection):
+async def test_http_connection(server: ThreadingHTTPServer):
+    connection = HTTPConnection(f"http://127.0.0.1:{server.server_port}", timeout=1)
+    connection.state = ConnectionState()
+    await connection.connect()
+
     await connection.put("/rate", json=5)
     assert await connection.get("/rate") == 5
+    await connection.post("/rate", json=7)
+    assert (await connection.request("GET", "/rate")).json() == 7
+    await connection.delete("/rate")
+    assert await connection.get("/rate") == 0
+
+    await connection.close()
+    await connection.connect()  # Opens a new client, as on a reconnect
+    await connection.put("/rate", json=3)
+    assert await connection.get("/rate") == 3
+    assert connection.state.up
+
+    await connection.close()
 
 
 @pytest.mark.asyncio
@@ -115,15 +131,6 @@ async def test_connect_to_closed_port_raises_connection_error():
 
     with pytest.raises(ConnectionError):
         await HTTPConnection(f"http://127.0.0.1:{port}").connect()
-
-
-@pytest.mark.asyncio
-async def test_post_delete_and_request(connection: HTTPConnection):
-    await connection.post("/rate", json=7)
-    assert (await connection.request("GET", "/rate")).json() == 7
-
-    await connection.delete("/rate")
-    assert await connection.get("/rate") == 0
 
 
 @pytest.mark.asyncio
