@@ -30,7 +30,7 @@ from ruamel.yaml import YAML
 
 from fastcs import __version__
 from fastcs.connections import Connection, ConnectionSpec
-from fastcs.connections.connection import _connection_hint
+from fastcs.connections.hints import _connection_hint
 from fastcs.control_system import FastCS
 from fastcs.controllers import Controller, ControllerSpec
 from fastcs.exceptions import LaunchError
@@ -280,7 +280,7 @@ class _ConnectionSettings(BaseModel):
         # Fields added by _connection_settings_model, declared for type checkers
         reconnect_attempts: int | None
         reconnect_period: float | None
-        disconnect_after_timeouts: int
+        disconnect_after_timeouts: int | None
 
     @model_validator(mode="after")
     def _check_reconnect_period(self) -> Self:
@@ -367,7 +367,7 @@ def _connection_settings_model(connection_type: type[Connection]) -> type[BaseMo
         period = Field(default=connection_type.reconnect_period, ge=0)
     fields["reconnect_period"] = (float, period)
     fields["disconnect_after_timeouts"] = (
-        int,
+        int | None,
         Field(default=connection_type.disconnect_after_timeouts, ge=1),
     )
 

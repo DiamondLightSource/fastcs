@@ -278,6 +278,18 @@
           "title": "Limit",
           "type": "integer"
         },
+        "ping_query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ping Query"
+        },
         "reconnect_attempts": {
           "anyOf": [
             {
@@ -298,10 +310,17 @@
           "type": "number"
         },
         "disconnect_after_timeouts": {
-          "default": 1,
-          "minimum": 1,
-          "title": "Disconnect After Timeouts",
-          "type": "integer"
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disconnect After Timeouts"
         }
       },
       "required": [

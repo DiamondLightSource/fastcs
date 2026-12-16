@@ -11,7 +11,7 @@ from fastcs.connections import (
     IPConnection,
     disconnect_on,
 )
-from fastcs.connections.connection import _structure
+from fastcs.connections.introspection import _structure
 from fastcs.controllers import Controller, ControllerSpec
 from fastcs.exceptions import IntrospectionMismatchError, ReconnectFailedError
 from fastcs.methods import scan
@@ -212,6 +212,58 @@ async def test_watcher_reconnects_then_marks_controllers_up():
     await controller.connected.wait_for_value(False, timeout=1)
     await controller.connected.wait_for_value(True, timeout=1)
     await _wait_until(lambda: controller.reads == 2)
+
+    assert connection.connects == 3
+    await runner.stop()
+
+
+class DroppingConnection(FlakyConnection):
+    async def introspect(self) -> Introspection:
+        if self.connects == 2:
+            # The link goes again after connecting, before the reconnect finishes
+            self.link_lost()
+            await asyncio.sleep(0.01)
+        return await super().introspect()
+
+
+@pytest.mark.asyncio
+async def test_link_lost_while_reconnecting_tries_again():
+    connection = DroppingConnection(failures=0)
+    runner = await ControllerRunner.build(
+        [ControllerSpec("A", HoldingController, connection)]
+    )
+    await runner.start()
+    controller = runner.controllers[0]
+    assert isinstance(controller, HoldingController)
+
+    connection.state.mark_down()
+    await controller.connected.wait_for_value(False, timeout=1)
+    await controller.connected.wait_for_value(True, timeout=1)
+
+    assert connection.connects == 3
+    await runner.stop()
+
+
+class AlwaysDroppingConnection(FlakyConnection):
+    reconnect_attempts = 2
+
+    async def introspect(self) -> Introspection:
+        if self.connects > 1:
+            self.link_lost()  # Then returns straight away
+        return await super().introspect()
+
+
+@pytest.mark.asyncio
+async def test_link_lost_just_before_reconnect_finishes_counts_as_failed():
+    connection = AlwaysDroppingConnection(failures=0)
+    runner = await ControllerRunner.build(
+        [ControllerSpec("A", HoldingController, connection)]
+    )
+    await runner.start()
+
+    connection.state.mark_down()
+    with pytest.raises(ReconnectFailedError):
+        await asyncio.wait_for(runner.wait_for_fatal_error(), timeout=1)
 
     assert connection.connects == 3
     await runner.stop()
