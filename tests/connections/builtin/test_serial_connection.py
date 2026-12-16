@@ -61,8 +61,9 @@ async def test_device_hanging_up_marks_down():
     connection.state = ConnectionState()
     await connection.connect()
 
-    with pytest.raises(OSError):
+    with pytest.raises(OSError) as error:
         await connection.query("R?")
+    assert not isinstance(error.value, TimeoutError)
     assert not connection.state.up
     with pytest.raises(DisconnectedError):
         await connection.write("R=5")

@@ -47,6 +47,10 @@ lines = await connection.query_until("tapeleft", until="*ready")
 await connection.query_until("xpeel:41", until="*ready", timeout=150)
 ```
 
+A handler runs in its own task, so it can query, but not while the connection is down,
+such as on the ping reply during a reconnect: that query raises `DisconnectedError`,
+which is logged as a warning.
+
 A line that no handler or query takes is logged by `unexpected`, which a subclass can
 override.
 

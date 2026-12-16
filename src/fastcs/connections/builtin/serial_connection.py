@@ -10,8 +10,7 @@ class SerialConnection(StreamConnection[IntrospectionT]):
     """A serial link to a device that exchanges terminated messages.
 
     Disconnects on:
-        OSError: If the port fails, such as an unplugged adapter, or a write is held
-            up by flow control for longer than ``timeout``, as
+        OSError: If the port fails, such as an unplugged adapter, as
             ``serial.SerialException`` is an ``OSError``
         TimeoutError: Once there have been ``disconnect_after_timeouts`` in a row.
             None by default, so a query that times out only fails that query
@@ -85,7 +84,6 @@ class SerialConnection(StreamConnection[IntrospectionT]):
             stopbits=self.stopbits,
             rtscts=self.rtscts,
             xonxoff=self.xonxoff,
-            write_timeout=self.timeout,
             exclusive=True,
         )
 

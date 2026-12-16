@@ -209,6 +209,26 @@ async def test_handler_can_query(connection: IPConnection):
 
 
 @pytest.mark.asyncio
+async def test_handler_querying_while_down_is_logged(
+    port: int, loguru_caplog: pytest.LogCaptureFixture
+):
+    connection = IPConnection("127.0.0.1", port, timeout=0.1, ping_query="reset")
+    connection.state = ConnectionState()
+    connection.state.mark_down()  # As during a reconnect
+
+    async def on_poweron(line: str) -> None:
+        await connection.query("*stat")
+
+    connection.add_handler("*poweron", on_poweron)
+    await connection.connect()
+    async with asyncio.timeout(1):
+        while "used the link while it was down" not in loguru_caplog.text:
+            await asyncio.sleep(0.01)
+
+    await connection.close()
+
+
+@pytest.mark.asyncio
 async def test_query_until_takes_its_last_line_before_a_handler(
     connection: IPConnection,
 ):
