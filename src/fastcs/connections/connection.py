@@ -41,7 +41,7 @@ class Connection(ABC, Generic[IntrospectionT]):
 
     _introspection: IntrospectionT
     _introspection_structure: Any
-    # Set by start_task, as subclasses needn't call Connection.__init__
+    # Created on first use, as subclasses don't call super().__init__
     _tasks: set[asyncio.Task]
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
@@ -140,8 +140,7 @@ class Connection(ABC, Generic[IntrospectionT]):
                 f"{type(self).__name__} sets reconnect attempts but not reconnect "
                 "period"
             )
-        timeouts = disconnect_after_timeouts
-        if isinstance(timeouts, int) and timeouts < 1:
+        if isinstance(disconnect_after_timeouts, int) and disconnect_after_timeouts < 1:
             raise ValueError(
                 f"{type(self).__name__} sets disconnect_after_timeouts to "
                 f"{disconnect_after_timeouts}, but it must be at least 1"
@@ -149,8 +148,8 @@ class Connection(ABC, Generic[IntrospectionT]):
 
         self.reconnect_attempts = attempts
         self.reconnect_period = period
-        if not isinstance(timeouts, EllipsisType):
-            self.disconnect_after_timeouts = timeouts
+        if disconnect_after_timeouts is not ...:
+            self.disconnect_after_timeouts = disconnect_after_timeouts
 
         return self
 
@@ -249,10 +248,7 @@ class Connection(ABC, Generic[IntrospectionT]):
         context = contextvars.copy_context()
         context.run(_reconnecting.set, reconnecting)
         task = asyncio.create_task(coro, context=context)
-        try:
-            tasks = self._tasks
-        except AttributeError:
-            tasks = self._tasks = set()
+        tasks: set[asyncio.Task] = vars(self).setdefault("_tasks", set())
         tasks.add(task)
         task.add_done_callback(tasks.discard)
         task.add_done_callback(self._log_task_error)

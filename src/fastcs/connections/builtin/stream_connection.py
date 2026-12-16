@@ -88,7 +88,8 @@ class _PendingReply:
 class StreamConnection(Connection[IntrospectionT], Tracer):
     """A link to a device that exchanges terminated messages over a byte stream,
     read by a task that sends each line to a handler, the waiting query, or
-    ``unexpected``.
+    ``unexpected``. A new transport subclasses it and implements ``address``,
+    ``_open``, ``_read``, ``_write`` and ``_close``.
 
     Disconnects on:
         OSError: If the link fails or the device closes it, even with no query
@@ -398,7 +399,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                 data = self._buffer.next_bytes(pending.size)
                 if data is None:
                     return
-                self._resolve(pending, data)
+                self._resolve(data)
                 continue
 
             try:
@@ -425,12 +426,12 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
         if pending is not None and pending.ends_on(line):
             # Ends a query_until's reply, even if a handler shares its prefix
-            self._resolve(pending, [*pending.lines, line])
+            self._resolve([*pending.lines, line])
         elif handler is not None:
             # Sent unprompted, so to its handler, in a task so it can query
             self.start_task(handler(line))
             if pending is not None and pending.any_line:
-                self._resolve(pending, line)  # A ping takes any line back
+                self._resolve(line)  # A ping takes any line back
         elif pending is None:
             # Nobody wants it, such as a late reply; a raise mustn't stop the reader
             try:
@@ -439,15 +440,15 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                 logger.exception("Exception in unexpected", line=line)
         elif pending.until is None:
             # The reply to a one-line query
-            self._resolve(pending, line)
+            self._resolve(line)
         else:
             # Part of a query_until's reply
             pending.lines.append(line)
 
-    def _resolve(self, pending: _PendingReply, reply: object) -> None:
+    def _resolve(self, reply: object) -> None:
         """Give the waiting query its reply, unless it has already given up"""
-        self._pending = None
-        if not pending.future.done():
+        pending, self._pending = self._pending, None
+        if pending is not None and not pending.future.done():
             pending.future.set_result(reply)
 
     def _reject_pending(self, error: BaseException) -> bool:
