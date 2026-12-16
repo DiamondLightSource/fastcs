@@ -336,12 +336,15 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
             The reply, exactly ``size`` bytes long
 
         Raises:
+            ValueError: If ``size`` is negative
             DisconnectedError: If the link is down or closed
             OSError: If the link fails, such as the device closing it
             TimeoutError: If sending and the reply take longer than the timeout.
                 Disconnects after ``disconnect_after_timeouts`` in a row, if set
 
         """
+        if size < 0:
+            raise ValueError(f"size must not be negative, not {size}")
         return await self._exchange(data, _PendingReply(size=size), timeout)
 
     def _encode(self, message: str) -> bytes:
