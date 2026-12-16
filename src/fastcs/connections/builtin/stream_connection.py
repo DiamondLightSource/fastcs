@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastcs.connections.connection import Connection
-from fastcs.connections.disconnect_on import disconnect_on
+from fastcs.connections.disconnect_on import _check_up, disconnect_on
 from fastcs.connections.introspection import IntrospectionT
 from fastcs.connections.state import DisconnectedError
 from fastcs.logging import logger
@@ -358,6 +358,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         async with self._lock:
             if self._reader is None or self._reader.done():
                 raise DisconnectedError(f"{self.address} is not connected")
+            _check_up(self)  # Again, as a timeout may have marked it down while queued
 
             self._pending = pending
             timeout = self.timeout if timeout is None else timeout

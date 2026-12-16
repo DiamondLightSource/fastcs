@@ -77,8 +77,7 @@ def disconnect_on(*errors: Any) -> Any:
 
         @functools.wraps(method)
         async def wrapper(self: Connection, *args: Any, **kwargs: Any) -> Any:
-            if not self.state.up and _reconnecting.get() is not self:
-                raise DisconnectedError(f"{type(self).__name__} is disconnected")
+            _check_up(self)
 
             try:
                 result = await method(self, *args, **kwargs)
@@ -99,3 +98,14 @@ def disconnect_on(*errors: Any) -> Any:
         return cast(_MethodT, wrapper)
 
     return decorator
+
+
+def _check_up(connection: Connection[Any]) -> None:
+    """Raise unless the connection is up, or the framework is reconnecting it here
+
+    Raises:
+        DisconnectedError: If the connection is down
+
+    """
+    if not connection.state.up and _reconnecting.get() is not connection:
+        raise DisconnectedError(f"{type(connection).__name__} is disconnected")
