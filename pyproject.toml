@@ -35,7 +35,7 @@ requires-python = ">=3.11"
 
 [project.optional-dependencies]
 demo = ["tickit~=0.4.3"]
-serial = ["aioserial"]
+serial = ["oxiserial; sys_platform == 'win32'"]
 http = ["httpx"]
 epicsca = ["pvi~=0.14.4", "softioc>=4.7.1"]
 epicspva = ["p4p", "pvi~=0.14.4"]

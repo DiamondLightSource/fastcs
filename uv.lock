@@ -176,15 +176,6 @@ wheels = [
 ]
 
 [[package]]
-name = "aioserial"
-version = "1.3.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "pyserial" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/c1/0c/7aa5e4fdfc8353a06374ae768d9bd8f3d8109c5f1d6829906ba16fdd1a2d/aioserial-1.3.1.tar.gz", hash = "sha256:702bf03b0eb84b8ef2d8dac5cb925e1e685dce98f77b125569bc6fd2b3b58228", size = 9608, upload-time = "2022-07-25T02:18:40.793Z" }
-
-[[package]]
 name = "aiosignal"
 version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -321,7 +312,7 @@ name = "cffi"
 version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
+    { name = "pycparser" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/eb/56/b1ba7935a17738ae8453301356628e8147c79dbb825bcbc73dc7401f9846/cffi-2.0.0.tar.gz", hash = "sha256:44d1b5909021139fe36001ae048dbdde8214afa20200eda0f64c068cac5d5529", size = 523588, upload-time = "2025-09-08T23:24:04.541Z" }
 wheels = [
@@ -920,10 +911,10 @@ dependencies = [
 
 [package.optional-dependencies]
 all = [
-    { name = "aioserial" },
     { name = "fastapi", extra = ["standard"] },
     { name = "httpx" },
     { name = "numpy" },
+    { name = "oxiserial", marker = "sys_platform == 'win32'" },
     { name = "p4p" },
     { name = "pvi" },
     { name = "pytango" },
@@ -960,7 +951,7 @@ rest = [
     { name = "uvicorn", extra = ["standard"] },
 ]
 serial = [
-    { name = "aioserial" },
+    { name = "oxiserial", marker = "sys_platform == 'win32'" },
 ]
 tango = [
     { name = "pytango" },
@@ -997,7 +988,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aioserial", marker = "extra == 'serial'" },
     { name = "fastapi", extras = ["standard"] },
     { name = "fastapi", extras = ["standard"], marker = "extra == 'rest'" },
     { name = "fastcs", extras = ["epics"], marker = "extra == 'all'" },
@@ -1014,6 +1004,7 @@ requires-dist = [
     { name = "loguru", specifier = "~=0.7" },
     { name = "numpy" },
     { name = "numpy", marker = "extra == 'rest'" },
+    { name = "oxiserial", marker = "sys_platform == 'win32' and extra == 'serial'" },
     { name = "p4p", marker = "extra == 'epicspva'" },
     { name = "pvi", marker = "extra == 'epicsca'", specifier = "~=0.14.4" },
     { name = "pvi", marker = "extra == 'epicspva'", specifier = "~=0.14.4" },
@@ -1880,6 +1871,23 @@ wheels = [
 ]
 
 [[package]]
+name = "oxiserial"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/76/56/6a2e8b45f2a7c3048b907c205ff8414ff72ecb687c10c486a386450a6b78/oxiserial-0.4.0.tar.gz", hash = "sha256:3c961901f37c0dbe89ccebc186bede962049e7b6ac12b1a1cf50a29eeeb1d6e7", size = 163692, upload-time = "2026-10-30T20:34:22.167Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/57/d4/d62a0b216a6302b60772a43a252b907c80aa1b74ec8abcb65851ef7b3008/oxiserial-0.4.0-cp311-abi3-win32.whl", hash = "sha256:3c53a58a5bf27d960ca1ec6682f443e9f6b0faa4f96ebbabbee96d1545bce5e8", size = 571883, upload-time = "2026-10-30T20:33:43.874Z" },
+    { url = "https://files.pythonhosted.org/packages/fc/e7/fe60a192bda65105946cdec4e052cba87a79a560715a827a65674eed703d/oxiserial-0.4.0-cp311-abi3-win_amd64.whl", hash = "sha256:c60c55d1b8b2b8c5ed3de2d8bf2d0edfce5abf64135e3e3381b9ad8aa2ef7d83", size = 655326, upload-time = "2026-10-30T20:33:44.887Z" },
+    { url = "https://files.pythonhosted.org/packages/49/62/ca0638816d55a829be1bbfd2d638b7e792eec6a3f260348930e9f25dbaf2/oxiserial-0.4.0-cp311-abi3-win_arm64.whl", hash = "sha256:bc8449e22c8b145e1931f9fa79a2e7580725b2b5dcaec95648c13d2bfd254d74", size = 622463, upload-time = "2026-10-30T20:33:46.008Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/82/871a949fe4cdf25ee1dc04c53d463e606ea0dc07c75ff2ac83d711e72cfd/oxiserial-0.4.0-cp314-cp314t-win32.whl", hash = "sha256:44f6f3029b6855c41a9a8f4420c1429a675a7e9a82121682a4da7c59e948715d", size = 565084, upload-time = "2026-10-30T20:34:00.846Z" },
+    { url = "https://files.pythonhosted.org/packages/69/4e/40d72cbc448abde6dca238e2b187f6aece4d0013dfcf3e94509bc4558ee0/oxiserial-0.4.0-cp314-cp314t-win_amd64.whl", hash = "sha256:e36165e7079f9c0809e9d9077a057086a31f7d91984809f4775eeecadbc4931d", size = 642807, upload-time = "2026-10-30T20:34:02.005Z" },
+    { url = "https://files.pythonhosted.org/packages/57/08/3be58faf29ac9d2da7c810688e72e44af688f8a3bfab557bb61251c3cb83/oxiserial-0.4.0-cp314-cp314t-win_arm64.whl", hash = "sha256:7592bdb9c51b7726cd916a544f11559ca729bf0fde27a90137168de6ff1c4784", size = 610230, upload-time = "2026-10-30T20:34:03.22Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/0f/4ca015da44ff1e36793d618a57deb260edd013aea8030f4e662d6da83ffe/oxiserial-0.4.0-cp315-abi3.abi3t-win32.whl", hash = "sha256:0e58ec620a8701e84d61f17baee51ce8dca3becf1e981701b279c7f136f0b46a", size = 599839, upload-time = "2026-10-30T20:34:18.374Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/98/5f357c3c65d4e39785978aa6f42b3d6772b395dc799754d4273b05377061/oxiserial-0.4.0-cp315-abi3.abi3t-win_amd64.whl", hash = "sha256:57c3be195b8cf70faab9007d4eba893f79983bea45684a22fe989ce2f6078612", size = 684407, upload-time = "2026-10-30T20:34:19.622Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/91/153b582a314e34a1312936eea1c195a37a565dbb9ccfeae118d0577bcf59/oxiserial-0.4.0-cp315-abi3.abi3t-win_arm64.whl", hash = "sha256:0e6349441554730fbe648ec8d7ae8b7c7719182c58990604d1ce44f745b10198", size = 646540, upload-time = "2026-10-30T20:34:20.635Z" },
+]
+
+[[package]]
 name = "p4p"
 version = "4.2.2"
 source = { registry = "https://pypi.org/simple" }
@@ -2432,15 +2440,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/74/b2/5db700e52554b8f025faa9c3c624c59f1f6c8841ba81ab97641b54322f16/pyright-1.1.408.tar.gz", hash = "sha256:f28f2321f96852fa50b5829ea492f6adb0e6954568d1caa3f3af3a5f555eb684", size = 4400578, upload-time = "2026-01-08T08:07:38.795Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0c/82/a2c93e32800940d9573fb28c346772a14778b84ba7524e691b324620ab89/pyright-1.1.408-py3-none-any.whl", hash = "sha256:090b32865f4fdb1e0e6cd82bf5618480d48eecd2eb2e70f960982a3d9a4c17c1", size = 6399144, upload-time = "2026-01-08T08:07:37.082Z" },
-]
-
-[[package]]
-name = "pyserial"
-version = "3.5"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1e/7d/ae3f0a63f41e4d2f6cb66a5b57197850f919f59e558159a4dd3a818f5082/pyserial-3.5.tar.gz", hash = "sha256:3c77e014170dfffbd816e6ffc205e9842efb10be9f58ec16d3e8675b4925cddb", size = 159125, upload-time = "2020-11-23T03:59:15.045Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/07/bc/587a445451b253b285629263eb51c2d8e9bcea4fc97826266d186f96f558/pyserial-3.5-py2.py3-none-any.whl", hash = "sha256:c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0", size = 90585, upload-time = "2020-11-23T03:59:13.41Z" },
 ]
 
 [[package]]
