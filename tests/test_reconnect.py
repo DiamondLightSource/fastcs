@@ -244,6 +244,31 @@ async def test_link_lost_while_reconnecting_tries_again():
     await runner.stop()
 
 
+class AlwaysDroppingConnection(FlakyConnection):
+    reconnect_attempts = 2
+
+    async def introspect(self) -> Introspection:
+        if self.connects > 1:
+            self.link_lost()  # Then returns straight away
+        return await super().introspect()
+
+
+@pytest.mark.asyncio
+async def test_link_lost_just_before_reconnect_finishes_counts_as_failed():
+    connection = AlwaysDroppingConnection(failures=0)
+    runner = await ControllerRunner.build(
+        [ControllerSpec("A", HoldingController, connection)]
+    )
+    await runner.start()
+
+    connection.state.mark_down()
+    with pytest.raises(ReconnectFailedError):
+        await asyncio.wait_for(runner.wait_for_fatal_error(), timeout=1)
+
+    assert connection.connects == 3
+    await runner.stop()
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("attempts", [None, 2])
 async def test_watcher_raises_when_reconnect_attempts_run_out(attempts: int | None):

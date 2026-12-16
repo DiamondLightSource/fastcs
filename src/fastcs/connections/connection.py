@@ -7,7 +7,7 @@ from collections.abc import Coroutine, Sequence
 from types import EllipsisType
 from typing import Any, ClassVar, Generic, Self, cast
 
-from fastcs.connections.disconnect_on import _reconnecting, disconnect_on
+from fastcs.connections.disconnect_on import _reconnecting
 from fastcs.connections.introspection import Introspection, IntrospectionT, _structure
 from fastcs.connections.state import (
     ConnectionState,
@@ -236,8 +236,10 @@ class Connection(ABC, Generic[IntrospectionT]):
             # Another thread, which may be running a loop of its own
             loop.call_soon_threadsafe(self.link_lost, error)
         else:
-            # Allowed while down, so a loss part way through a reconnect counts
-            self._start_task(self._report_link_lost(error), reconnecting=self)
+            if error is not None:
+                logger.warning("Connection lost its link", connection=self, error=error)
+            # Even while down, so a loss part way through a reconnect counts
+            self.state.mark_down()
 
     async def stop_tasks(self) -> None:
         """Cancel the tasks from ``start_task`` and wait for them to finish"""
@@ -279,8 +281,3 @@ class Connection(ABC, Generic[IntrospectionT]):
             logger.opt(exception=error).error(
                 "Exception in connection task", connection=self
             )
-
-    @disconnect_on(ConnectionError)
-    async def _report_link_lost(self, error: BaseException | None) -> None:
-        """Raise, so that ``@disconnect_on`` marks this connection down"""
-        raise ConnectionError(f"{type(self).__name__} lost its link") from error
