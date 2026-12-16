@@ -152,7 +152,11 @@ class ControllerRunner:
 
         """
         connection.state = ConnectionState()
-        await connection.connect()
+        try:
+            await connection.connect()
+        except BaseException:
+            await connection.stop_tasks()  # Not yet in the connections closed on stop
+            raise
         self._connections.append(connection)
         introspection = await _introspect(connection)
         connection.introspection = introspection.value

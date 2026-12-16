@@ -242,6 +242,23 @@ async def test_connection_closed_if_introspect_fails():
     assert events == ["connect", "close"]
 
 
+class FailingListenerConnection(RecordingConnection):
+    async def connect(self) -> None:
+        self.listener = self.start_task(asyncio.sleep(10))
+        raise ConnectionError("Device is off")
+
+
+@pytest.mark.asyncio
+async def test_tasks_stopped_if_connect_fails():
+    connection = FailingListenerConnection([])
+    with pytest.raises(ConnectionError, match="Device is off"):
+        await ControllerRunner.build(
+            [ControllerSpec("A", ConnectedController, connection)]
+        )
+
+    assert connection.listener.cancelled()
+
+
 class BareIntrospectConnection(RecordingConnection):
     async def introspect(self) -> Introspection:
         return {"gain": 2}  # type: ignore[return-value]
