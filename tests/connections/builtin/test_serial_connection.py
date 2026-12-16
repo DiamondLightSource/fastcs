@@ -69,3 +69,23 @@ async def test_device_hanging_up_marks_down():
 
     await connection.close()
     os.close(port)
+
+
+@pytest.mark.asyncio
+async def test_missing_port_raises():
+    with pytest.raises(OSError, match="could not open port"):
+        await SerialConnection("/dev/no-such-port").connect()
+
+
+@pytest.mark.asyncio
+async def test_port_held_by_another_connection_raises():
+    device, port = os.openpty()
+    holder = SerialConnection(os.ttyname(port))
+    await holder.connect()
+
+    with pytest.raises(OSError, match="exclusively lock"):
+        await SerialConnection(os.ttyname(port)).connect()
+
+    await holder.close()
+    os.close(port)
+    os.close(device)

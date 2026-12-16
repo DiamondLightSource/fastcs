@@ -1,4 +1,5 @@
 import asyncio
+import socket
 
 import pytest
 
@@ -58,3 +59,13 @@ async def test_device_hanging_up_marks_down():
 
     await connection.close()
     server.close()
+
+
+@pytest.mark.asyncio
+async def test_connect_to_closed_port_raises():
+    with socket.socket() as unused:
+        unused.bind(("127.0.0.1", 0))
+        port = unused.getsockname()[1]
+
+    with pytest.raises(OSError):
+        await IPConnection("127.0.0.1", port, timeout=0.1).connect()
