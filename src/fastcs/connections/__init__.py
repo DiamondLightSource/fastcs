@@ -14,7 +14,8 @@ from .state import DisconnectedError as DisconnectedError
 with optional_dependency("httpx"):
     from .builtin.http_connection import HTTPConnection as HTTPConnection
 
-with optional_dependency("aioserial"):
+# Only Windows needs the serial extra, as other platforms use a built-in backend
+with optional_dependency("oxiserial"):
     from .builtin.serial_connection import SerialConnection as SerialConnection
 
 # The extra that installs each optional connection

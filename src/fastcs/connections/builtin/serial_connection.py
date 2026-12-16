@@ -1,7 +1,8 @@
+import asyncio
+import contextlib
 from typing import Literal
 
-import aioserial
-
+from fastcs.connections.builtin.serial_backends import open_serial_connection
 from fastcs.connections.builtin.stream_connection import StreamConnection
 from fastcs.connections.introspection import IntrospectionT
 
@@ -10,8 +11,7 @@ class SerialConnection(StreamConnection[IntrospectionT]):
     """A serial link to a device that exchanges terminated messages.
 
     Disconnects on:
-        OSError: If the port fails, such as an unplugged adapter, as
-            ``serial.SerialException`` is an ``OSError``
+        OSError: If the port fails, such as an unplugged adapter
         TimeoutError: Once there have been ``disconnect_after_timeouts`` in a row.
             None by default, so a query that times out only fails that query
 
@@ -62,7 +62,7 @@ class SerialConnection(StreamConnection[IntrospectionT]):
         self.stopbits = stopbits
         self.rtscts = rtscts
         self.xonxoff = xonxoff
-        self._serial: aioserial.AioSerial | None = None
+        self._streams: tuple[asyncio.StreamReader, asyncio.StreamWriter] | None = None
 
     @property
     def address(self) -> str:
@@ -72,12 +72,12 @@ class SerialConnection(StreamConnection[IntrospectionT]):
         """Open the serial port.
 
         Raises:
-            serial.SerialException: If the port can't be opened, or another process
-                holds it
+            OSError: If the port can't be opened, or another process holds it
+            ValueError: If a setting isn't supported, such as a non-standard baud rate
 
         """
-        self._serial = aioserial.AioSerial(
-            port=self.port,
+        self._streams = await open_serial_connection(
+            url=self.port,
             baudrate=self.baud,
             bytesize=self.bytesize,
             parity=self.parity,
@@ -88,16 +88,19 @@ class SerialConnection(StreamConnection[IntrospectionT]):
         )
 
     async def _read(self) -> bytes:
-        assert self._serial is not None
-        # Wait for one byte, then take whatever else has arrived with it
-        data = await self._serial.read_async(1)
-        return data + self._serial.read(self._serial.in_waiting)
+        assert self._streams is not None
+        reader, _ = self._streams
+        return await reader.read(self.limit)
 
     async def _write(self, data: bytes) -> None:
-        assert self._serial is not None
-        await self._serial.write_async(data)
+        assert self._streams is not None
+        _, writer = self._streams
+        writer.write(data)
+        await writer.drain()
 
     async def _close(self) -> None:
-        port, self._serial = self._serial, None
-        if port is not None:
-            port.close()
+        streams, self._streams = self._streams, None
+        if streams is not None:
+            streams[1].close()
+            with contextlib.suppress(OSError):  # Already reported if the port failed
+                await streams[1].wait_closed()

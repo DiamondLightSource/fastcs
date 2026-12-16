@@ -84,7 +84,7 @@ async def test_port_held_by_another_connection_raises():
     holder = SerialConnection(os.ttyname(port))
     await holder.connect()
 
-    with pytest.raises(OSError, match="exclusively lock"):
+    with pytest.raises(OSError):  # The message depends on the backend
         await SerialConnection(os.ttyname(port)).connect()
 
     await holder.close()

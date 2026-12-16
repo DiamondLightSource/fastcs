@@ -9,7 +9,7 @@ the application stops.
 | Connection | Link | Install |
 |---|---|---|
 | `IPConnection` | TCP | included |
-| `SerialConnection` | Serial port | `pip install "fastcs[serial]"` |
+| `SerialConnection` | Serial port | included; on Windows `pip install "fastcs[serial]"` |
 | `HTTPConnection` | HTTP | `pip install "fastcs[http]"` |
 
 `IPConnection` and `SerialConnection` exchange text messages that end with a
