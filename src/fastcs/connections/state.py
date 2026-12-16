@@ -11,25 +11,35 @@ class ConnectionState:
 
     def __init__(self) -> None:
         try:
-            # The loop link_lost reports to, from callbacks on other threads
-            self.loop: asyncio.AbstractEventLoop | None = asyncio.get_running_loop()
+            self._loop: asyncio.AbstractEventLoop | None = asyncio.get_running_loop()
         except RuntimeError:
-            self.loop = None
+            self._loop = None
         self._up = asyncio.Event()
         self._up.set()
         self._down = asyncio.Event()
         self._timeouts = 0
-        # Times marked down, so a reconnect can tell if the link went again
-        self.downs = 0
+        self._downs = 0
 
     @property
     def up(self) -> bool:
         """Whether the link is up"""
         return self._up.is_set()
 
+    @property
+    def loop(self) -> asyncio.AbstractEventLoop | None:
+        """The loop it was made on, which ``link_lost`` reports to from other
+        threads"""
+        return self._loop
+
+    @property
+    def downs(self) -> int:
+        """How many times it has been marked down, so a reconnect can tell if the
+        link went again"""
+        return self._downs
+
     def mark_down(self) -> None:
         """Mark the link down, waking anything waiting for that"""
-        self.downs += 1
+        self._downs += 1
         self._up.clear()
         self._down.set()
 
