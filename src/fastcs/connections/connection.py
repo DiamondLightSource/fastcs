@@ -260,14 +260,20 @@ class Connection(ABC, Generic[IntrospectionT]):
 
     def _log_task_error(self, task: asyncio.Task) -> None:
         """Log a task's error, unless it's the link going, which ``@disconnect_on``
-        has already handled. A timeout is still logged, as nothing else reports it"""
+        has already handled. Using the link while it's down, such as a handler
+        querying during a reconnect, and a timeout are still logged"""
         if task.cancelled():
             return
         error = task.exception()
-        if error is None:
-            return
-        link_error = isinstance(error, OSError | DisconnectedError)
-        if not link_error or isinstance(error, TimeoutError):
+        if isinstance(error, DisconnectedError):
+            logger.warning(
+                "Connection task used the link while it was down",
+                connection=self,
+                error=error,
+            )
+        elif error is not None and (
+            not isinstance(error, OSError) or isinstance(error, TimeoutError)
+        ):
             logger.opt(exception=error).error(
                 "Exception in connection task", connection=self
             )
