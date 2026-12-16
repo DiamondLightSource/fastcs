@@ -38,8 +38,7 @@ def _declared_subconnections(
                 try:
                     annotation = eval(annotation, module, dict(vars(klass)))
                 except NameError:
-                    # Only imported for type checking, so not a subconnection
-                    continue
+                    continue  # Only imported for type checking, so not a subconnection
             hinted, optional = _connection_hint(annotation)
             if hinted is not None:
                 declared[name] = (hinted, optional)

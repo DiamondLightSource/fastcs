@@ -19,8 +19,7 @@ class ConnectionState:
         self._up.set()
         self._down = asyncio.Event()
         self._timeouts = 0
-        # How many times it has been marked down, so a reconnect can tell if the
-        # link went again part way through
+        # Times marked down, so a reconnect can tell if the link went again
         self.downs = 0
 
     @property
@@ -70,5 +69,4 @@ class _InertConnectionState(ConnectionState):
         pass
 
     def count_timeout(self) -> int:
-        # Shared by every unopened connection, so it doesn't count
-        return 0
+        return 0  # Shared by every unopened connection, so it doesn't count

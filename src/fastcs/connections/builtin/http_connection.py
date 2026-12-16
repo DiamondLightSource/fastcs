@@ -29,7 +29,6 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
 
     """
 
-    # Long enough to ride out a slow server restart
     reconnect_attempts = 60
     reconnect_period = 5.0
 
@@ -193,8 +192,7 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
                 async with asyncio.timeout(self.timeout):
                     response = await client.request(method, path, **kwargs)
         except ConnectionError:
-            # Close the link so later calls raise DisconnectedError. A timeout leaves
-            # it open, as a slow request doesn't mean the server has gone
+            # Close so later calls raise DisconnectedError; a timeout leaves it open
             if self._client is client:
                 self._client = None
                 await client.aclose()

@@ -32,13 +32,11 @@ class Connection(ABC, Generic[IntrospectionT]):
     # Replaced with a live state by the framework when it opens this connection
     state: ConnectionState = _InertConnectionState()
 
-    # How many times, and how many seconds apart, the framework tries to reconnect
-    # None or 0 means don't reconnect and stop FastCS when the link goes down
+    # How many times, and how far apart, to try reconnecting; None or 0 stops FastCS
     reconnect_attempts: int | None = None
     reconnect_period: float | None = None
 
-    # How many timeouts in a row mean the link has gone, from @disconnect_on methods
-    # that list TimeoutError. None means timeouts never mark it down
+    # Timeouts in a row that mean the link has gone, or None for never
     disconnect_after_timeouts: int | None = 1
 
     _introspection: IntrospectionT
@@ -199,8 +197,7 @@ class Connection(ABC, Generic[IntrospectionT]):
             The task running it
 
         """
-        # Not as part of a reconnect, even if started by one, so it can't use the
-        # link while it's down
+        # Without reconnect privileges, so it can't use the link while it's down
         return self._start_task(coro, reconnecting=None)
 
     def link_lost(self, error: BaseException | None = None) -> None:
