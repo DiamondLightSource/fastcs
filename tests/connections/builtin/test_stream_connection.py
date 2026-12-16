@@ -163,9 +163,28 @@ async def test_device_closing_an_idle_link_marks_down():
     await connection.connect()
 
     await asyncio.wait_for(connection.state.wait_down(), timeout=1)
+    await connection.connect()  # Without close, as when used on its own
 
     await connection.close()
     server.close()
+
+
+@pytest.mark.asyncio
+async def test_reader_failing_on_a_bug_marks_down(connection: IPConnection):
+    def not_async(line: str) -> None: ...
+
+    connection.add_handler("*poweron", not_async)  # pyright: ignore[reportArgumentType]
+    await connection.write("reset")
+
+    await asyncio.wait_for(connection.state.wait_down(), timeout=1)
+
+
+@pytest.mark.asyncio
+async def test_bad_encoding_raises_before_opening(port: int):
+    connection = IPConnection("127.0.0.1", port, encoding="no-such-codec")
+    with pytest.raises(LookupError):
+        await connection.connect()
+    assert connection._streams is None
 
 
 @pytest.mark.asyncio
@@ -202,13 +221,20 @@ async def test_query_until_takes_its_last_line_before_a_handler(
 
 
 @pytest.mark.asyncio
-async def test_close_rejects_a_waiting_query(connection: IPConnection):
-    query = asyncio.create_task(connection.query("silent", timeout=5))
-    await asyncio.sleep(0.01)  # Until it's waiting for its reply
+async def test_close_fails_waiting_and_queued_queries_before_returning(
+    connection: IPConnection,
+):
+    waiting = asyncio.create_task(connection.query("silent", timeout=5))
+    queued = asyncio.create_task(connection.query("silent", timeout=5))
+    async with asyncio.timeout(1):
+        while connection._pending is None:
+            await asyncio.sleep(0)
 
     await connection.close()
-    with pytest.raises(DisconnectedError):
-        await asyncio.wait_for(query, timeout=1)
+    assert waiting.done() and queued.done()
+    for query in (waiting, queued):
+        with pytest.raises(DisconnectedError):
+            await query
 
 
 @pytest.mark.asyncio

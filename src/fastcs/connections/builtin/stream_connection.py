@@ -181,14 +181,17 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                 back from ``ping_query`` within it, which closes the link again
 
         """
+        if self._reader is not None and self._reader.done():
+            await self.close()  # The link was lost but not closed
+
         async with self._lock:
             if self._reader is not None:
                 raise RuntimeError(f"{self.address} is already connected")
 
+            # Before opening, so a bad encoding doesn't leave the link open
+            buffer = _LineBuffer(self.terminator.encode(self.encoding), self.limit)
             await self._open()
-            self._buffer = _LineBuffer(
-                self.terminator.encode(self.encoding), self.limit
-            )
+            self._buffer = buffer
             self._reader = self.start_task(self._read_forever())
 
         if self.ping_query is not None:
@@ -205,6 +208,8 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         await self.stop_tasks()
 
         self._reject_pending(DisconnectedError(f"{self.address} is not connected"))
+        async with self._lock:  # So calls in flight or queued fail before it returns
+            pass
         await self._close()
 
     def unexpected(self, line: str) -> None:
@@ -360,6 +365,10 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
             finally:
                 # A late reply then goes to unexpected, or to the next query
                 self._pending = None
+                if pending is not None and pending.future.done():
+                    # Read its error, in case the reader failed it as _write raised
+                    if not pending.future.cancelled():
+                        pending.future.exception()
 
         self.log_event("Exchanged", address=self.address, sent=data, reply=reply)
         return reply
@@ -375,9 +384,11 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
                 self._buffer.feed(data)
                 self._dispatch()
-        except OSError as e:
+        except Exception as e:
             self._reject_pending(e)
             self.link_lost(e)
+            if not isinstance(e, OSError):
+                raise  # A bug rather than the link going, so it gets logged
 
     def _dispatch(self) -> None:
         """Send on every whole reply that has arrived"""
