@@ -242,8 +242,10 @@ class Connection(ABC, Generic[IntrospectionT]):
             self.state.mark_down()
 
     async def stop_tasks(self) -> None:
-        """Cancel the tasks from ``start_task`` and wait for them to finish"""
-        tasks: set[asyncio.Task] = getattr(self, "_tasks", set())
+        """Cancel the tasks from ``start_task`` and wait for them to finish, except
+        the one calling this, such as a handler that closes its connection"""
+        current = asyncio.current_task()
+        tasks = [t for t in getattr(self, "_tasks", set()) if t is not current]
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)

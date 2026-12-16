@@ -230,6 +230,20 @@ async def test_handler_can_query(connection: IPConnection):
 
 
 @pytest.mark.asyncio
+async def test_handler_can_close_its_connection(connection: IPConnection):
+    closed = asyncio.Event()
+
+    async def on_poweron(line: str) -> None:
+        await connection.close()
+        closed.set()
+
+    connection.add_handler("*poweron", on_poweron)
+    await connection.write("reset")
+    await asyncio.wait_for(closed.wait(), timeout=1)
+    assert connection._streams is None
+
+
+@pytest.mark.asyncio
 async def test_handler_querying_while_down_is_logged(
     port: int, loguru_caplog: pytest.LogCaptureFixture
 ):
