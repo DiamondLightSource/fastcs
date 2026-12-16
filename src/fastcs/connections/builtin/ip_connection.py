@@ -27,7 +27,6 @@ class IPConnection(StreamConnection[IntrospectionT]):
 
     """
 
-    # Long enough to ride out a device being power cycled
     reconnect_attempts = 30
     reconnect_period = 2.0
 

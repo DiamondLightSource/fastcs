@@ -11,8 +11,8 @@ from fastcs.connections import (
     ConnectionState,
     Introspection,
 )
-from fastcs.connections.connection import _declared_subconnections
 from fastcs.connections.disconnect_on import _reconnecting
+from fastcs.connections.hints import _declared_subconnections
 from fastcs.controllers.base_controller import BaseController
 from fastcs.controllers.controller import Controller
 from fastcs.controllers.controller_api import ControllerAPI

@@ -88,6 +88,16 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
 
             self._client = client
 
+    async def close(self) -> None:
+        """Close the link, if it's open"""
+        async with self._lock:
+            if self._client is None:
+                return
+
+            client = self._client
+            self._client = None
+            await client.aclose()
+
     async def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         """Send a GET request.
 
@@ -175,16 +185,6 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
 
         """
         return await self._send(method, path, **kwargs)
-
-    async def close(self) -> None:
-        """Close the link, if it's open"""
-        async with self._lock:
-            if self._client is None:
-                return
-
-            client = self._client
-            self._client = None
-            await client.aclose()
 
     @disconnect_on(ConnectionError, TimeoutError)
     async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:

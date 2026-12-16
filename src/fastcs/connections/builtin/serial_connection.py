@@ -37,7 +37,6 @@ class SerialConnection(StreamConnection[IntrospectionT]):
 
     """
 
-    # Reopening a local port is quick, and one gone for longer needs a person
     reconnect_attempts = 10
     reconnect_period = 1.0
 
@@ -86,7 +85,6 @@ class SerialConnection(StreamConnection[IntrospectionT]):
             stopbits=self.stopbits,
             rtscts=self.rtscts,
             xonxoff=self.xonxoff,
-            # So a write held up by flow control can't block its thread for ever
             write_timeout=self.timeout,
             exclusive=True,
         )
@@ -104,5 +102,4 @@ class SerialConnection(StreamConnection[IntrospectionT]):
     async def _close(self) -> None:
         port, self._serial = self._serial, None
         if port is not None:
-            # Also ends a read waiting in its thread
             port.close()
