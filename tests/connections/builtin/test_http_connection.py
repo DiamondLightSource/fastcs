@@ -5,6 +5,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import httpx
 import pytest
 import pytest_asyncio
 
@@ -92,6 +93,18 @@ async def test_http_connection(server: ThreadingHTTPServer):
 async def test_connect_when_connected_raises(connection: HTTPConnection):
     with pytest.raises(RuntimeError, match="already connected"):
         await connection.connect()
+
+
+@pytest.mark.asyncio
+async def test_error_status_raises_and_leaves_connection_up(
+    connection: HTTPConnection,
+):
+    connection.state = ConnectionState()
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await connection.get("/missing")
+    assert connection.state.up
+    assert await connection.get("/rate") == 0
 
 
 @pytest.mark.asyncio

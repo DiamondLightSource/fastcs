@@ -168,6 +168,66 @@ async def test_device_closing_an_idle_link_marks_down():
     server.close()
 
 
+@pytest.mark.asyncio
+async def test_concurrent_queries_get_their_own_replies(connection: IPConnection):
+    stat, tape = await asyncio.gather(
+        connection.query("*stat"), connection.query_until("tapeleft", until="*ready")
+    )
+    assert stat == "*ready"
+    assert tape == ["*tape:12,40", "*ready:00,00,00"]
+
+
+@pytest.mark.asyncio
+async def test_handler_can_query(connection: IPConnection):
+    replies: asyncio.Queue[str] = asyncio.Queue()
+
+    async def on_poweron(line: str) -> None:
+        await replies.put(await connection.query("*stat"))
+
+    connection.add_handler("*poweron", on_poweron)
+    await connection.write("reset")
+    assert await asyncio.wait_for(replies.get(), timeout=1) == "*ready"
+
+
+@pytest.mark.asyncio
+async def test_query_until_takes_its_last_line_before_a_handler(
+    connection: IPConnection,
+):
+    handled: asyncio.Queue[str] = asyncio.Queue()
+    connection.add_handler("*ready", handled.put)
+
+    tape = await connection.query_until("tapeleft", until="*ready")
+    assert tape == ["*tape:12,40", "*ready:00,00,00"]
+    assert handled.empty()
+
+
+@pytest.mark.asyncio
+async def test_close_rejects_a_waiting_query(connection: IPConnection):
+    query = asyncio.create_task(connection.query("silent", timeout=5))
+    await asyncio.sleep(0.01)  # Until it's waiting for its reply
+
+    await connection.close()
+    with pytest.raises(DisconnectedError):
+        await asyncio.wait_for(query, timeout=1)
+
+
+@pytest.mark.asyncio
+async def test_unexpected_raising_does_not_stop_the_reader(
+    connection: IPConnection, monkeypatch: pytest.MonkeyPatch
+):
+    called = asyncio.Event()
+
+    def broken(line: str) -> None:
+        called.set()
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(connection, "unexpected", broken)
+    await connection.write("reset")
+    await asyncio.wait_for(called.wait(), timeout=1)
+
+    assert await connection.query("*stat") == "*ready"
+
+
 def test_empty_terminator_raises():
     with pytest.raises(ValueError, match="terminator must not be empty"):
         IPConnection("127.0.0.1", 0, terminator="")
