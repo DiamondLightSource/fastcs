@@ -5,6 +5,7 @@ import pytest_asyncio
 
 from fastcs.connections import ConnectionState, DisconnectedError, IPConnection
 from fastcs.connections.builtin.stream_connection import _LineBuffer
+from fastcs.connections.disconnect_on import _reconnecting
 
 
 async def _peeler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
@@ -128,6 +129,23 @@ async def test_timeouts_mark_down_when_disconnect_after_timeouts_set(
 
 
 @pytest.mark.asyncio
+async def test_call_queued_behind_a_timeout_that_marks_down_is_not_sent(
+    connection: IPConnection,
+):
+    connection.set_reconnect(attempts=None, period=None, disconnect_after_timeouts=1)
+    silent = asyncio.create_task(connection.query("silent", timeout=0.05))
+    async with asyncio.timeout(1):
+        while connection._pending is None:
+            await asyncio.sleep(0)
+    queued = asyncio.create_task(connection.write("reset"))
+
+    with pytest.raises(TimeoutError):
+        await silent
+    with pytest.raises(DisconnectedError):
+        await queued
+
+
+@pytest.mark.asyncio
 async def test_stuck_write_times_out(
     connection: IPConnection, monkeypatch: pytest.MonkeyPatch
 ):
@@ -223,7 +241,9 @@ async def test_handler_querying_while_down_is_logged(
         await connection.query("*stat")
 
     connection.add_handler("*poweron", on_poweron)
+    token = _reconnecting.set(connection)
     await connection.connect()
+    _reconnecting.reset(token)
     async with asyncio.timeout(1):
         while "used the link while it was down" not in loguru_caplog.text:
             await asyncio.sleep(0.01)
