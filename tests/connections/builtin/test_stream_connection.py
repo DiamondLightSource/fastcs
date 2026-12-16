@@ -297,6 +297,12 @@ async def test_unexpected_raising_does_not_stop_the_reader(
     assert await connection.query("*stat") == "*ready"
 
 
+@pytest.mark.asyncio
+async def test_negative_query_bytes_size_raises(connection: IPConnection):
+    with pytest.raises(ValueError, match="must not be negative"):
+        await connection.query_bytes(b"*stat\r\n", size=-1)
+
+
 def test_empty_terminator_raises():
     with pytest.raises(ValueError, match="terminator must not be empty"):
         IPConnection("127.0.0.1", 0, terminator="")
