@@ -138,6 +138,9 @@ async def test_stuck_write_times_out(
     with pytest.raises(TimeoutError):
         await connection.query("*stat", timeout=0.05)
 
+    monkeypatch.undo()  # The link is free for the next query
+    assert await connection.query("*stat") == "*ready"
+
 
 @pytest.mark.asyncio
 async def test_reply_longer_than_limit_fails_only_that_query(port: int):
