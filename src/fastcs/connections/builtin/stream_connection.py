@@ -177,9 +177,12 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         Raises:
             RuntimeError: If the link is already open
             OSError: If the link can't be opened, such as an unreachable device or a
-                missing serial port
-            TimeoutError: If opening takes longer than ``timeout``, or nothing comes
-                back from ``ping_query`` within it, which closes the link again
+                missing serial port, or it fails while waiting for ``ping_query``
+            TimeoutError: If nothing comes back from ``ping_query`` within
+                ``timeout``, or opening a TCP link takes longer
+            ValueError: If the reply to ``ping_query`` is longer than ``limit`` or
+                can't be decoded
+            LookupError: If ``encoding`` isn't a known encoding
 
         """
         if self._reader is not None and self._reader.done():
@@ -247,6 +250,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         Raises:
             DisconnectedError: If the link is down or closed
             OSError: If the link fails, such as the device closing it
+            TimeoutError: If sending takes longer than ``timeout``
 
         """
         await self._exchange(self._encode(message))
@@ -266,7 +270,8 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
             DisconnectedError: If the link is down or closed
             OSError: If the link fails, such as the device closing it
             TimeoutError: If sending and the reply take longer than the timeout. A
-                reply that comes later is taken as the reply to the next query.
+                reply that comes later goes to ``unexpected``, or to the next query
+                if one is waiting.
                 Disconnects after ``disconnect_after_timeouts`` in a row, if set
             ValueError: If the reply is longer than ``limit`` or can't be decoded
 
@@ -311,6 +316,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         Raises:
             DisconnectedError: If the link is down or closed
             OSError: If the link fails, such as the device closing it
+            TimeoutError: If sending takes longer than ``timeout``
 
         """
         await self._exchange(data)

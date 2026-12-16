@@ -211,8 +211,8 @@ class Connection(ABC, Generic[IntrospectionT]):
             error: What went wrong, if known
 
         Raises:
-            RuntimeError: If called from another thread before the framework has
-                opened this connection
+            RuntimeError: If called with no event loop running, before the framework
+                has opened this connection
 
         """
         try:

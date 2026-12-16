@@ -23,12 +23,13 @@ reply = await connection.query("R?")  # sends "R?\r\n", returns the reply withou
 ```
 
 For binary protocols, `write_bytes` and `query_bytes` send raw bytes without a
-terminator. A query that takes longer than `timeout`, or its own `timeout=`, raises
-`TimeoutError` and by default fails only that query, as a busy device may just be
-silent. A reply that arrives after that is taken as the reply to the next query. If
-the link fails, such as the device closing the socket or a serial adapter being
-unplugged, the connection is marked down, whether or not a query is waiting, and the
-query raises an `OSError`, such as `ConnectionError`.
+terminator. A call that takes longer than `timeout`, or a query's own `timeout=`,
+raises `TimeoutError` and by default fails only that call, as a busy device may just be
+silent. A reply that arrives after that goes to `unexpected`, or is taken as the reply
+to the next query if one is already waiting. If the link fails, such as the device
+closing the socket or a serial adapter being unplugged, the connection is marked down,
+whether or not a call is waiting, and the call raises an `OSError`, such as
+`ConnectionError`.
 
 Both read everything the device sends in the background, so they can also take
 messages the device sends unprompted, and replies of several lines:
@@ -224,7 +225,7 @@ class EigerConnection(Connection):
 A class that sets `reconnect_attempts` must set `reconnect_period` too, or defining it
 raises a `TypeError`. In Python, set them on one connection with `set_reconnect`, which
 returns the connection. `disconnect_after_timeouts` is optional, and keeps the class's
-value if it's left out:
+value if it's left out, while `None` means timeouts never mark it down:
 
 ```python
 connection = IPConnection("10.0.0.5", 4000).set_reconnect(
