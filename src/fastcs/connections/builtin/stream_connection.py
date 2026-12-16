@@ -14,14 +14,13 @@ from fastcs.tracer import Tracer
 Handler = Callable[[str], Coroutine[Any, Any, None]]
 
 
-class _Framer:
+class _LineBuffer:
     """Splits the bytes read from a link into replies, without doing any IO"""
 
     def __init__(self, terminator: bytes, limit: int) -> None:
         self._terminator = terminator
         self._limit = limit
         self._buffer = bytearray()
-        # Dropping the rest of a line that was too long, up to its terminator
         self._discarding = False
 
     def feed(self, data: bytes) -> None:
@@ -167,33 +166,6 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
     async def _close(self) -> None:
         """Close the link, if it's open"""
 
-    def add_handler(self, prefix: str, handler: Handler) -> None:
-        """Call ``handler`` with each line the device sends that starts with
-        ``prefix``, instead of treating it as a reply.
-
-        Example::
-
-            connection.add_handler("*manual", self._on_front_panel)
-
-        Args:
-            prefix: The start of the lines to handle
-            handler: Called with each line, without its terminator
-
-        """
-        self._handlers.append((prefix, handler))
-
-    def unexpected(self, line: str) -> None:
-        """Called with a line that no handler or query claims. Override to do more
-        than log it.
-
-        Args:
-            line: The line, without its terminator
-
-        """
-        logger.warning(
-            "Unexpected message from device", address=self.address, line=line
-        )
-
     async def connect(self) -> None:
         """Open the link and start reading, then send ``ping_query``, if set.
 
@@ -210,7 +182,9 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                 raise RuntimeError(f"{self.address} is already connected")
 
             await self._open()
-            self._framer = _Framer(self.terminator.encode(self.encoding), self.limit)
+            self._buffer = _LineBuffer(
+                self.terminator.encode(self.encoding), self.limit
+            )
             self._reader = self.start_task(self._read_forever())
 
         if self.ping_query is not None:
@@ -223,12 +197,38 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
     async def close(self) -> None:
         """Stop reading and close the link, if it's open"""
-        # The framework has already done this, but not when used on its own
         self._reader = None
         await self.stop_tasks()
 
-        self._fail_waiter(DisconnectedError(f"{self.address} is not connected"))
+        self._reject_waiter(DisconnectedError(f"{self.address} is not connected"))
         await self._close()
+
+    def unexpected(self, line: str) -> None:
+        """Called with a line that no handler or query claims. Override to do more
+        than log it.
+
+        Args:
+            line: The line, without its terminator
+
+        """
+        logger.warning(
+            "Unexpected message from device", address=self.address, line=line
+        )
+
+    def add_handler(self, prefix: str, handler: Handler) -> None:
+        """Call ``handler`` with each line the device sends that starts with
+        ``prefix``, instead of treating it as a reply.
+
+        Example::
+
+            connection.add_handler("*manual", self._on_front_panel)
+
+        Args:
+            prefix: The start of the lines to handle
+            handler: Called with each line, without its terminator
+
+        """
+        self._handlers.append((prefix, handler))
 
     @disconnect_on(OSError)
     async def write(self, message: str) -> None:
@@ -347,7 +347,6 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                     if waiter is None:
                         reply = None
                     else:
-                        # Bytes may already be waiting, for a reply of fixed size
                         self._dispatch()
                         reply = await waiter.future
             finally:
@@ -367,10 +366,10 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                 if not data:
                     raise ConnectionError(f"{self.address} closed the link")
 
-                self._framer.feed(data)
+                self._buffer.feed(data)
                 self._dispatch()
         except OSError as e:
-            self._fail_waiter(e)
+            self._reject_waiter(e)
             self.link_lost(e)
 
     def _dispatch(self) -> None:
@@ -378,19 +377,19 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         while True:
             waiter = self._waiter
             if waiter is not None and waiter.size is not None:
-                data = self._framer.next_bytes(waiter.size)
+                data = self._buffer.next_bytes(waiter.size)
                 if data is None:
                     return
                 self._resolve(waiter, data)
                 continue
 
             try:
-                raw = self._framer.next_line()
+                raw = self._buffer.next_line()
                 if raw is None:
                     return
                 line = raw.decode(self.encoding)
             except ValueError as e:  # Including UnicodeDecodeError
-                if not self._fail_waiter(e):
+                if not self._reject_waiter(e):
                     logger.warning(
                         "Bad message from device", address=self.address, error=e
                     )
@@ -429,8 +428,8 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         if not waiter.future.done():
             waiter.future.set_result(reply)
 
-    def _fail_waiter(self, error: BaseException) -> bool:
-        """Fail the waiting query, returning whether there was one"""
+    def _reject_waiter(self, error: BaseException) -> bool:
+        """Reject the waiting query with ``error``, returning whether there was one"""
         waiter, self._waiter = self._waiter, None
         if waiter is None or waiter.future.done():
             return False

@@ -2,12 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
-import inspect
-import sys
 from abc import ABC, abstractmethod
 from collections.abc import Coroutine, Sequence
-from types import EllipsisType, UnionType
-from typing import Any, ClassVar, Generic, Self, Union, cast, get_args, get_origin
+from types import EllipsisType
+from typing import Any, ClassVar, Generic, Self, cast
 
 from fastcs.connections.disconnect_on import _reconnecting, disconnect_on
 from fastcs.connections.introspection import Introspection, IntrospectionT, _structure
@@ -67,6 +65,46 @@ class Connection(ABC, Generic[IntrospectionT]):
                 f"{cls.__name__} sets disconnect_after_timeouts to {timeouts!r}, but "
                 "it must be None or an integer of at least 1"
             )
+
+    @abstractmethod
+    async def connect(self) -> None:
+        """Open the link, or raise. Called by the framework before construction."""
+
+    async def introspect(self) -> Introspection[IntrospectionT]:
+        """Describe the device. Called by the framework after ``connect``.
+
+        Returns:
+            The introspection, whose value is ``None`` if this connection doesn't
+            introspect
+
+        """
+        return Introspection(cast(IntrospectionT, None))
+
+    @abstractmethod
+    async def close(self) -> None:
+        """Close the link. Called by the framework on stop, or if build fails."""
+
+    def introspection_changed(self, introspection: IntrospectionT) -> bool:
+        """Whether an introspection differs from the one this connection was opened
+        with, so the controllers built from it are out of date. Called after each
+        reconnect.
+
+        By default only fields, keys and list lengths are compared, not values.
+        Override it to compare more, e.g. types the device reports as strings.
+
+        Example::
+
+            def introspection_changed(self, introspection: OdinIntrospection) -> bool:
+                return introspection.parameters != self.introspection.parameters
+
+        Args:
+            introspection: The value from ``introspect`` after the reconnect
+
+        Returns:
+            True if the controllers need to be built again
+
+        """
+        return _structure(introspection) != self._introspection_structure
 
     def set_reconnect(
         self,
@@ -143,46 +181,6 @@ class Connection(ABC, Generic[IntrospectionT]):
         self._introspection = value
         self._introspection_structure = _structure(value)
 
-    def introspection_changed(self, introspection: IntrospectionT) -> bool:
-        """Whether an introspection differs from the one this connection was opened
-        with, so the controllers built from it are out of date. Called after each
-        reconnect.
-
-        By default only fields, keys and list lengths are compared, not values.
-        Override it to compare more, e.g. types the device reports as strings.
-
-        Example::
-
-            def introspection_changed(self, introspection: OdinIntrospection) -> bool:
-                return introspection.parameters != self.introspection.parameters
-
-        Args:
-            introspection: The value from ``introspect`` after the reconnect
-
-        Returns:
-            True if the controllers need to be built again
-
-        """
-        return _structure(introspection) != self._introspection_structure
-
-    @abstractmethod
-    async def connect(self) -> None:
-        """Open the link, or raise. Called by the framework before construction."""
-
-    async def introspect(self) -> Introspection[IntrospectionT]:
-        """Describe the device. Called by the framework after ``connect``.
-
-        Returns:
-            The introspection, whose value is ``None`` if this connection doesn't
-            introspect
-
-        """
-        return Introspection(cast(IntrospectionT, None))
-
-    @abstractmethod
-    async def close(self) -> None:
-        """Close the link. Called by the framework on stop, or if build fails."""
-
     def start_task(self, coro: Coroutine[Any, Any, Any]) -> asyncio.Task:
         """Run a coroutine for as long as the link is open, such as a loop reading
         what the device sends. The framework cancels it before ``close``. Call
@@ -204,28 +202,6 @@ class Connection(ABC, Generic[IntrospectionT]):
         # Not as part of a reconnect, even if started by one, so it can't use the
         # link while it's down
         return self._start_task(coro, reconnecting=None)
-
-    def _start_task(
-        self, coro: Coroutine[Any, Any, Any], reconnecting: Connection[Any] | None
-    ) -> asyncio.Task:
-        context = contextvars.copy_context()
-        context.run(_reconnecting.set, reconnecting)
-        task = asyncio.create_task(coro, context=context)
-        try:
-            tasks = self._tasks
-        except AttributeError:
-            tasks = self._tasks = set()
-        tasks.add(task)
-        task.add_done_callback(tasks.discard)
-        task.add_done_callback(_log_task_error)
-        return task
-
-    async def stop_tasks(self) -> None:
-        """Cancel the tasks from ``start_task`` and wait for them to finish"""
-        tasks: set[asyncio.Task] = getattr(self, "_tasks", set())
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
 
     def link_lost(self, error: BaseException | None = None) -> None:
         """Report that the link has gone, from a callback a library calls, such as
@@ -261,60 +237,43 @@ class Connection(ABC, Generic[IntrospectionT]):
             # Allowed while down, so a loss part way through a reconnect counts
             self._start_task(self._report_link_lost(error), reconnecting=self)
 
+    async def stop_tasks(self) -> None:
+        """Cancel the tasks from ``start_task`` and wait for them to finish"""
+        tasks: set[asyncio.Task] = getattr(self, "_tasks", set())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    def _start_task(
+        self, coro: Coroutine[Any, Any, Any], reconnecting: Connection[Any] | None
+    ) -> asyncio.Task:
+        context = contextvars.copy_context()
+        context.run(_reconnecting.set, reconnecting)
+        task = asyncio.create_task(coro, context=context)
+        try:
+            tasks = self._tasks
+        except AttributeError:
+            tasks = self._tasks = set()
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+        task.add_done_callback(self._log_task_error)
+        return task
+
+    def _log_task_error(self, task: asyncio.Task) -> None:
+        """Log a task's error, unless it's the link going, which ``@disconnect_on``
+        has already handled. A timeout is still logged, as nothing else reports it"""
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is None:
+            return
+        link_error = isinstance(error, OSError | DisconnectedError)
+        if not link_error or isinstance(error, TimeoutError):
+            logger.opt(exception=error).error(
+                "Exception in connection task", connection=self
+            )
+
     @disconnect_on(ConnectionError)
     async def _report_link_lost(self, error: BaseException | None) -> None:
         """Raise, so that ``@disconnect_on`` marks this connection down"""
         raise ConnectionError(f"{type(self).__name__} lost its link") from error
-
-
-def _log_task_error(task: asyncio.Task) -> None:
-    """Log a connection task's error, unless it's the link going, which
-    ``@disconnect_on`` has already handled"""
-    if task.cancelled():
-        return
-    error = task.exception()
-    if error is not None and not isinstance(error, ConnectionError | DisconnectedError):
-        logger.opt(exception=error).error("Exception in connection task")
-
-
-def _connection_hint(hint: Any) -> tuple[type[Connection] | None, bool]:
-    """The connection class a controller argument's hint names, if any, and whether
-    it's optional, as in ``MetaConnection | None``"""
-    optional = False
-    if get_origin(hint) in (Union, UnionType):
-        members = [member for member in get_args(hint) if member is not type(None)]
-        if len(members) != 1:
-            return None, False
-
-        hint, optional = members[0], True
-
-    # A parametrised hint like IPConnection[Introspection] is checked by its class
-    hint = get_origin(hint) or hint
-    if isinstance(hint, type) and issubclass(hint, Connection):
-        return hint, optional
-
-    return None, False
-
-
-def _declared_subconnections(
-    connection_class: type[Connection],
-) -> dict[str, tuple[type[Connection], bool]]:
-    """The subconnections a connection class declares, as annotations hinted with a
-    connection class, by name, with that class and whether it's optional"""
-    declared: dict[str, tuple[type[Connection], bool]] = {}
-    for klass in reversed(connection_class.__mro__):
-        module = vars(sys.modules[klass.__module__])
-        for name, annotation in inspect.get_annotations(klass).items():
-            if isinstance(annotation, str):
-                try:
-                    annotation = eval(annotation, module, dict(vars(klass)))
-                except NameError:
-                    # Only imported for type checking, so not a subconnection
-                    continue
-            hinted, optional = _connection_hint(annotation)
-            if hinted is not None:
-                declared[name] = (hinted, optional)
-            else:
-                declared.pop(name, None)
-
-    return declared

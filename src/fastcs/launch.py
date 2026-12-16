@@ -30,7 +30,7 @@ from ruamel.yaml import YAML
 
 from fastcs import __version__
 from fastcs.connections import Connection, ConnectionSpec
-from fastcs.connections.connection import _connection_hint
+from fastcs.connections.hints import _connection_hint
 from fastcs.control_system import FastCS
 from fastcs.controllers import Controller, ControllerSpec
 from fastcs.exceptions import LaunchError
