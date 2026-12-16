@@ -154,3 +154,16 @@ async def test_link_lost_from_a_thread_running_its_own_loop_marks_down():
 
     await asyncio.wait_for(connection.state.wait_down(), timeout=1)
     await connection.stop_tasks()
+
+
+@pytest.mark.asyncio
+async def test_link_lost_marks_down_straight_away_and_logs_the_error(
+    loguru_caplog: pytest.LogCaptureFixture,
+):
+    connection = _FlakyConnection()
+    connection.state = ConnectionState()
+
+    connection.link_lost(ConnectionError("Cable pulled"))
+
+    assert not connection.state.up
+    assert "lost its link" in loguru_caplog.text
