@@ -253,6 +253,8 @@ class Connection(ABC, Generic[IntrospectionT]):
     def _start_task(
         self, coro: Coroutine[Any, Any, Any], reconnecting: Connection[Any] | None
     ) -> asyncio.Task:
+        """Start a task tracked for ``stop_tasks``, as part of reconnecting
+        ``reconnecting``, if given, so it may use the link while it's down"""
         context = contextvars.copy_context()
         context.run(_reconnecting.set, reconnecting)
         task = asyncio.create_task(coro, context=context)

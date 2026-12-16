@@ -24,6 +24,7 @@ class _LineBuffer:
         self._discarding = False
 
     def feed(self, data: bytes) -> None:
+        """Add bytes, to be taken by ``next_line`` or ``next_bytes``"""
         self._buffer += data
 
     def next_line(self) -> bytes | None:
@@ -65,8 +66,8 @@ class _LineBuffer:
 
 
 @dataclass
-class _Waiter:
-    """A query waiting for its reply"""
+class _PendingReply:
+    """The reply a query is waiting for"""
 
     future: asyncio.Future = field(
         default_factory=lambda: asyncio.get_running_loop().create_future()
@@ -78,6 +79,10 @@ class _Waiter:
     # Take the first line, even one a handler takes, as for a ping
     any_line: bool = False
     lines: list[str] = field(default_factory=list)
+
+    def ends_on(self, line: str) -> bool:
+        """Whether ``line`` is the last line of this reply, for ``query_until``"""
+        return self.until is not None and line.startswith(self.until)
 
 
 class StreamConnection(Connection[IntrospectionT], Tracer):
@@ -104,8 +109,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
     """
 
-    # Sent once the link is open, to check the device answers, e.g. "*IDN?". Any
-    # line back counts, even one a handler takes
+    # Sent on connect to check the device answers, e.g. "*IDN?"; any line back counts
     ping_query: str | None = None
 
     # A busy device may just be silent, so a timeout only fails that query
@@ -132,7 +136,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
 
         self._handlers: list[tuple[str, Handler]] = []
         self._reader: asyncio.Task | None = None
-        self._waiter: _Waiter | None = None
+        self._pending: _PendingReply | None = None
         self._lock = asyncio.Lock()
 
     @property
@@ -190,7 +194,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         if self.ping_query is not None:
             try:
                 ping = self._encode(self.ping_query)
-                await self._exchange(ping, _Waiter(any_line=True))
+                await self._exchange(ping, _PendingReply(any_line=True))
             except BaseException:
                 await self.close()
                 raise
@@ -200,7 +204,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
         self._reader = None
         await self.stop_tasks()
 
-        self._reject_waiter(DisconnectedError(f"{self.address} is not connected"))
+        self._reject_pending(DisconnectedError(f"{self.address} is not connected"))
         await self._close()
 
     def unexpected(self, line: str) -> None:
@@ -261,7 +265,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
             ValueError: If the reply is longer than ``limit`` or can't be decoded
 
         """
-        return await self._exchange(self._encode(message), _Waiter(), timeout)
+        return await self._exchange(self._encode(message), _PendingReply(), timeout)
 
     @disconnect_on(OSError)
     async def query_until(
@@ -291,8 +295,8 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
             ValueError: If a line is longer than ``limit`` or can't be decoded
 
         """
-        waiter = _Waiter(until=until)
-        return await self._exchange(self._encode(message), waiter, timeout)
+        pending = _PendingReply(until=until)
+        return await self._exchange(self._encode(message), pending, timeout)
 
     @disconnect_on(OSError)
     async def write_bytes(self, data: bytes) -> None:
@@ -326,33 +330,36 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                 Disconnects after ``disconnect_after_timeouts`` in a row, if set
 
         """
-        return await self._exchange(data, _Waiter(size=size), timeout)
+        return await self._exchange(data, _PendingReply(size=size), timeout)
 
     def _encode(self, message: str) -> bytes:
+        """The bytes to send for a message, with the terminator added"""
         return f"{message}{self.terminator}".encode(self.encoding)
 
     async def _exchange(
-        self, data: bytes, waiter: _Waiter | None = None, timeout: float | None = None
+        self,
+        data: bytes,
+        pending: _PendingReply | None = None,
+        timeout: float | None = None,
     ) -> Any:
-        """Send ``data`` and wait for ``waiter``'s reply, one exchange at a time"""
+        """Send ``data`` and wait for the reply ``pending`` describes, one at a time"""
         async with self._lock:
             if self._reader is None or self._reader.done():
                 raise DisconnectedError(f"{self.address} is not connected")
 
-            self._waiter = waiter
+            self._pending = pending
             timeout = self.timeout if timeout is None else timeout
             try:
                 async with asyncio.timeout(timeout):
                     await self._write(data)
-                    if waiter is None:
+                    if pending is None:
                         reply = None
                     else:
                         self._dispatch()
-                        reply = await waiter.future
+                        reply = await pending.future
             finally:
-                # A late reply then has nobody waiting, so goes to unexpected. One that
-                # arrives during the next exchange is still taken as its reply
-                self._waiter = None
+                # A late reply then goes to unexpected, or to the next query
+                self._pending = None
 
         self.log_event("Exchanged", address=self.address, sent=data, reply=reply)
         return reply
@@ -369,18 +376,18 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                 self._buffer.feed(data)
                 self._dispatch()
         except OSError as e:
-            self._reject_waiter(e)
+            self._reject_pending(e)
             self.link_lost(e)
 
     def _dispatch(self) -> None:
         """Send on every whole reply that has arrived"""
         while True:
-            waiter = self._waiter
-            if waiter is not None and waiter.size is not None:
-                data = self._buffer.next_bytes(waiter.size)
+            pending = self._pending
+            if pending is not None and pending.size is not None:
+                data = self._buffer.next_bytes(pending.size)
                 if data is None:
                     return
-                self._resolve(waiter, data)
+                self._resolve(pending, data)
                 continue
 
             try:
@@ -389,7 +396,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
                     return
                 line = raw.decode(self.encoding)
             except ValueError as e:  # Including UnicodeDecodeError
-                if not self._reject_waiter(e):
+                if not self._reject_pending(e):
                     logger.warning(
                         "Bad message from device", address=self.address, error=e
                     )
@@ -398,40 +405,44 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
             self._route(line)
 
     def _route(self, line: str) -> None:
-        """Send a line to its handler, the waiting query, or ``unexpected``"""
-        waiter = self._waiter
-        # A waiting query's last line is its own, even if a handler shares its prefix
-        if waiter is not None and waiter.until and line.startswith(waiter.until):
-            self._resolve(waiter, [*waiter.lines, line])
-            return
+        """Send a line to the query it ends, its handler, the waiting query, or
+        ``unexpected``"""
+        pending = self._pending
+        handler = next(
+            (h for prefix, h in self._handlers if line.startswith(prefix)), None
+        )
 
-        for prefix, handler in self._handlers:
-            if line.startswith(prefix):
-                # In its own task, so it can query without blocking the reader
-                self.start_task(handler(line))
-                if waiter is not None and waiter.any_line:
-                    self._resolve(waiter, line)
-                return
-
-        if waiter is None:
+        if pending is not None and pending.ends_on(line):
+            # Ends a query_until's reply, even if a handler shares its prefix
+            self._resolve(pending, [*pending.lines, line])
+        elif handler is not None:
+            # Sent unprompted, so to its handler, in a task so it can query
+            self.start_task(handler(line))
+            if pending is not None and pending.any_line:
+                self._resolve(pending, line)  # A ping takes any line back
+        elif pending is None:
+            # Nobody wants it, such as a late reply; a raise mustn't stop the reader
             try:
                 self.unexpected(line)
             except Exception:
                 logger.exception("Exception in unexpected", line=line)
-        elif waiter.until is None:
-            self._resolve(waiter, line)
+        elif pending.until is None:
+            # The reply to a one-line query
+            self._resolve(pending, line)
         else:
-            waiter.lines.append(line)
+            # Part of a query_until's reply
+            pending.lines.append(line)
 
-    def _resolve(self, waiter: _Waiter, reply: object) -> None:
-        self._waiter = None
-        if not waiter.future.done():
-            waiter.future.set_result(reply)
+    def _resolve(self, pending: _PendingReply, reply: object) -> None:
+        """Give the waiting query its reply, unless it has already given up"""
+        self._pending = None
+        if not pending.future.done():
+            pending.future.set_result(reply)
 
-    def _reject_waiter(self, error: BaseException) -> bool:
+    def _reject_pending(self, error: BaseException) -> bool:
         """Reject the waiting query with ``error``, returning whether there was one"""
-        waiter, self._waiter = self._waiter, None
-        if waiter is None or waiter.future.done():
+        pending, self._pending = self._pending, None
+        if pending is None or pending.future.done():
             return False
-        waiter.future.set_exception(error)
+        pending.future.set_exception(error)
         return True
