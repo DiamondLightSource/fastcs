@@ -23,6 +23,8 @@ async def _peeler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
                     await writer.drain()
                     await asyncio.sleep(0.2)
                     writer.write(b"*ready:00,00,00\r\n")
+                case b"cut":
+                    writer.write(b"*tape:12")  # Never finished
                 case b"reset":
                     writer.write(b"*poweron\r\n")
             await writer.drain()
@@ -144,6 +146,14 @@ async def test_call_queued_behind_a_timeout_that_marks_down_is_not_sent(
     with pytest.raises(DisconnectedError):
         await queued
     assert connection.state.downs == 1
+
+
+@pytest.mark.asyncio
+async def test_unfinished_reply_is_not_joined_to_the_next(connection: IPConnection):
+    with pytest.raises(TimeoutError):
+        await connection.query("cut", timeout=0.05)
+
+    assert await connection.query("*stat") == "*ready"
 
 
 @pytest.mark.asyncio

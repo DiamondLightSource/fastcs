@@ -55,6 +55,11 @@ class _LineBuffer:
                 raise ValueError(f"Reply is longer than {self._limit} bytes")
             return line
 
+    def clear(self) -> None:
+        """Drop any part of a reply that hasn't been taken"""
+        self._buffer.clear()
+        self._discarding = False
+
     def next_bytes(self, size: int) -> bytes | None:
         """The next ``size`` bytes, or None if fewer have arrived"""
         if len(self._buffer) < size:
@@ -362,6 +367,7 @@ class StreamConnection(Connection[IntrospectionT], Tracer):
             if self._reader is None or self._reader.done():
                 raise DisconnectedError(f"{self.address} is not connected")
             _check_up(self)  # Again, as a timeout may have marked it down while queued
+            self._buffer.clear()  # Part of a reply a timed out call left, if any
 
             self._pending = pending
             timeout = self.timeout if timeout is None else timeout
