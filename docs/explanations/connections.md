@@ -185,10 +185,11 @@ connection = IPConnection("10.0.0.5", 4000).set_reconnect(
 | `SerialConnection` | 10 | 1.0 |
 
 `disconnect_after_timeouts` is 1 unless a class sets it, and must be at least 1. It only
-applies to methods whose `@disconnect_on` lists `TimeoutError`, so `HTTPConnection`'s
-timeouts never mark it down. `IPConnection` and `SerialConnection` close the link on a
-timeout, so a late reply isn't read as the reply to the next exchange, and a higher
-value only delays marking them down until the next call.
+applies to methods whose `@disconnect_on` lists `TimeoutError`. `HTTPConnection` sets
+it to 3, as a slow request doesn't mean the server has gone. `IPConnection` and
+`SerialConnection` close the link on a timeout, so a late reply isn't read as the reply
+to the next exchange, and a higher value only delays marking them down until the next
+call.
 
 ### Which controllers a connection belongs to
 

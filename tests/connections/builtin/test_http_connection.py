@@ -94,15 +94,23 @@ async def test_link_failure_marks_down_and_closes_connection(
 
 
 @pytest.mark.asyncio
-async def test_timeout_leaves_connection_up(server: ThreadingHTTPServer):
+async def test_timeouts_mark_down_after_disconnect_after_timeouts(
+    server: ThreadingHTTPServer,
+):
     connection = HTTPConnection(f"http://127.0.0.1:{server.server_port}", timeout=0.1)
     await connection.connect()
     connection.state = ConnectionState()
 
-    with pytest.raises(TimeoutError):
-        await connection.get("/slow")
+    for _ in range(2):
+        with pytest.raises(TimeoutError):
+            await connection.get("/slow")
     assert connection.state.up
-    assert await connection.get("/rate") == 0
+    assert await connection.get("/rate") == 0  # Starts the count again
+
+    for _ in range(3):
+        with pytest.raises(TimeoutError):
+            await connection.get("/slow")
+    assert not connection.state.up
 
     await connection.close()
 

@@ -21,6 +21,8 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
     Disconnects on:
         ConnectionError: If a request fails on the link, such as the server being
             unreachable
+        TimeoutError: After ``disconnect_after_timeouts`` responses in a row take
+            longer than ``timeout``
 
     Args:
         url: The base URL that request paths are relative to
@@ -34,6 +36,8 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
     # Long enough to ride out a slow server restart
     reconnect_attempts = 60
     reconnect_period = 5.0
+    # More than one, as a slow request doesn't mean the server has gone
+    disconnect_after_timeouts = 3
 
     def __init__(
         self,
@@ -184,7 +188,7 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
             self._client = None
             await client.aclose()
 
-    @disconnect_on(ConnectionError)
+    @disconnect_on(ConnectionError, TimeoutError)
     async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         client = self._client
         if client is None:
