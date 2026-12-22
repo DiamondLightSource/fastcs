@@ -43,13 +43,12 @@ class IPConnection(StreamConnection[IntrospectionT]):
         super().__init__(terminator, encoding, timeout, limit, ping_query)
         self.ip = ip
         self.port = port
-        self._streams: tuple[asyncio.StreamReader, asyncio.StreamWriter] | None = None
 
     @property
     def address(self) -> str:
         return f"{self.ip}:{self.port}"
 
-    async def _open(self) -> None:
+    async def _open(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
         """Open the TCP link.
 
         Raises:
@@ -58,20 +57,4 @@ class IPConnection(StreamConnection[IntrospectionT]):
 
         """
         async with asyncio.timeout(self.timeout):
-            self._streams = await asyncio.open_connection(self.ip, self.port)
-
-    async def _read(self) -> bytes:
-        assert self._streams is not None
-        reader, _ = self._streams
-        return await reader.read(self.limit)
-
-    async def _write(self, data: bytes) -> None:
-        assert self._streams is not None
-        _, writer = self._streams
-        writer.write(data)
-        await writer.drain()
-
-    async def _close(self) -> None:
-        streams, self._streams = self._streams, None
-        if streams is not None:
-            streams[1].close()
+            return await asyncio.open_connection(self.ip, self.port)
