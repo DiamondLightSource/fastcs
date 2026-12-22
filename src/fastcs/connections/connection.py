@@ -130,7 +130,7 @@ class Connection(ABC, Generic[IntrospectionT]):
     """
 
     # Connection type(s) in the same ControllerSpec to open before this one
-    depends_on: ClassVar[type[Connection] | Sequence[type[Connection]]] = ()
+    depends_on: ClassVar[type[Connection[Any]] | Sequence[type[Connection[Any]]]] = ()
 
     # Replaced with a live state by the framework when it opens this connection
     state: ConnectionState = _InertConnectionState()
