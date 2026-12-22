@@ -135,6 +135,9 @@ class Connection(ABC, Generic[IntrospectionT]):
     # Replaced with a live state by the framework when it opens this connection
     state: ConnectionState = _InertConnectionState()
 
+    # Set by the framework when it opens this connection, such as "DEMO.connection"
+    _name: str | None = None
+
     # How many times, and how many seconds apart, the framework tries to reconnect
     # None or 0 means don't reconnect and stop FastCS when the link goes down
     reconnect_attempts: int | None = None
@@ -214,6 +217,9 @@ class Connection(ABC, Generic[IntrospectionT]):
             self.disconnect_after_timeouts = disconnect_after_timeouts
 
         return self
+
+    def __repr__(self) -> str:
+        return self._name or type(self).__name__
 
     @property
     def introspection(self) -> IntrospectionT:

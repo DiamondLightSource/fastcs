@@ -361,7 +361,7 @@ async def test_discovered_connection_is_opened_and_set_on_its_parent():
 
     assert type(detector.meta) is MetaConnection
     assert controller.META.connection is detector.meta
-    assert runner._names[id(detector.meta)] == "A.detector.meta"
+    assert repr(detector.meta) == "A.detector.meta"
     assert len(runner._connections) == 2
 
 

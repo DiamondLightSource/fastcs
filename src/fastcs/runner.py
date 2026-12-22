@@ -38,7 +38,6 @@ class ControllerRunner:
         )
 
         self._dependencies: dict[int, list[Connection]] = {}
-        self._names: dict[int, str] = {}
         self._subconnections: dict[int, dict[str, ConnectionSpec]] = {}
 
         self._controller_apis: list[ControllerAPI] = []
@@ -99,7 +98,9 @@ class ControllerRunner:
                 it's opened
 
         """
-        self._names.update(_connection_names(spec))
+        names = _connection_names(spec)
+        for connection in spec.connections:
+            connection._name = names[id(connection)]  # noqa: SLF001
         discovered: list[Connection] = []
 
         pending = spec.connections
@@ -107,7 +108,7 @@ class ControllerRunner:
             found: list[Connection] = []
             for connection in _dependency_order(pending):
                 introspection = await self._open(connection)
-                name = self._names[id(connection)]
+                name = repr(connection)
                 specs = _subconnection_specs(connection, introspection, name)
                 self._subconnections[id(connection)] = specs
                 for attribute, (connection_type, _) in _declared_subconnections(
@@ -127,7 +128,7 @@ class ControllerRunner:
                             f"{connection_type.__name__}"
                         )
                     setattr(connection, attribute, subconnection)
-                    self._names[id(subconnection)] = f"{name}.{attribute}"
+                    subconnection._name = f"{name}.{attribute}"  # noqa: SLF001
                     found.append(subconnection)
             discovered.extend(found)
             pending = found
@@ -139,8 +140,7 @@ class ControllerRunner:
             self._dependencies[id(connection)] = dependencies
             for dependency in dependencies:
                 if opened[id(dependency)] > opened[id(connection)]:
-                    name = self._names[id(connection)]
-                    later = self._names[id(dependency)]
+                    name, later = repr(connection), repr(dependency)
                     raise ValueError(
                         f"{name} depends on {later}, but {later} is only discovered "
                         f"after {name} has been opened"
@@ -277,7 +277,7 @@ class ControllerRunner:
                 takes
 
         """
-        name = self._names[id(connection)]
+        name = repr(connection)
         attempts = connection.reconnect_attempts
         period = connection.reconnect_period
         if not attempts:
