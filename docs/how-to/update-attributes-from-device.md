@@ -32,11 +32,11 @@ class MyDeviceIO(AttributeIO[float, MyDeviceIORef]):
         self._connection = connection
 
     async def update(self, attr: AttrR[float, MyDeviceIORef]):
-        response = await self._connection.send_query(f"{attr.io_ref.register}?\r\n")
-        await attr.update(float(response.strip()))
+        response = await self._connection.query(f"{attr.io_ref.register}?")
+        await attr.update(float(response))
 
     async def send(self, attr: AttrW[float, MyDeviceIORef], value: float):
-        await self._connection.send_command(f"{attr.io_ref.register}={value}\r\n")
+        await self._connection.write(f"{attr.io_ref.register}={value}")
 
 
 class MyController(Controller):
@@ -45,7 +45,7 @@ class MyController(Controller):
     label = AttrR(str, io_ref=MyDeviceIORef("L", update_period=None))
 
     def __init__(self, connection):
-        super().__init__(ios=[MyDeviceIO(connection)])
+        super().__init__(ios=[MyDeviceIO(connection)], connection=connection)
 ```
 
 Setting `update_period` to:
@@ -93,13 +93,13 @@ class MyDeviceIO(AttributeIO[float, MyDeviceIORef]):
         self._on_put_response = on_put_response
 
     async def update(self, attr: AttrR[float, MyDeviceIORef]):
-        response = await self._connection.send_query(f"{attr.io_ref.register}?\r\n")
-        await attr.update(float(response.strip()))
+        response = await self._connection.query(f"{attr.io_ref.register}?")
+        await attr.update(float(response))
 
     async def send(self, attr: AttrW[float, MyDeviceIORef], value: float):
         # Device responds with a snapshot of all current values after a set
-        response = await self._connection.send_query(
-            f"{attr.io_ref.register}={value}\r\n"
+        response = await self._connection.query(
+            f"{attr.io_ref.register}={value}"
         )
         if self._on_put_response is not None:
             await self._on_put_response(response)
@@ -112,10 +112,13 @@ class MyController(Controller):
     status = AttrR(float, io_ref=MyDeviceIORef("X"))
 
     def __init__(self, connection):
-        super().__init__(ios=[MyDeviceIO(connection, self._handle_put_response)])
+        super().__init__(
+            ios=[MyDeviceIO(connection, self._handle_put_response)],
+            connection=connection,
+        )
 
     async def _handle_put_response(self, response: str) -> None:
-        actual, power, status = response.strip().split(",")
+        actual, power, status = response.split(",")
         await self.actual_temperature.update(float(actual))
         await self.power.update(float(power))
         await self.status.update(float(status))
@@ -146,15 +149,13 @@ class ChannelController(Controller):
     voltage = AttrR(float)  # No io_ref — updated by parent scan method
 
     def __init__(self, index: int, connection):
-        super().__init__(f"Ch{index:02d}")
+        super().__init__(f"Ch{index:02d}", connection=connection)
         self._index = index
-        self._connection = connection
 
 
 class MultiChannelController(Controller):
     def __init__(self, channel_count: int, connection):
-        self._connection = connection
-        super().__init__()
+        super().__init__(connection=connection)
 
         self._channels: list[ChannelController] = []
         for i in range(channel_count):
@@ -166,14 +167,14 @@ class MultiChannelController(Controller):
     async def update_voltages(self):
         # One request returns all channel voltages
         voltages = json.loads(
-            (await self._connection.send_query("V?\r\n")).strip()
+            await self.connection.query("V?")
         )
         for channel, voltage in zip(self._channels, voltages):
             await channel.voltage.update(float(voltage))
 ```
 
-The scan period (here `0.1` seconds) sets how often the batched query runs. Scans that
-raise an exception will pause and wait for `reconnect()` to be called before resuming.
+The scan period (here `0.1` seconds) sets how often the batched query runs. If the
+connection goes down, the scan pauses until FastCS has reconnected it.
 
 ### Scan as a cache for `AttributeIO.update`
 
@@ -221,9 +222,8 @@ class ChannelController(Controller):
 
 class MultiChannelController(Controller):
     def __init__(self, channel_count: int, connection):
-        self._connection = connection
         self._channel_io = ChannelIO()
-        super().__init__()
+        super().__init__(connection=connection)
 
         for i in range(channel_count):
             self.add_sub_controller(f"Ch{i:02d}", ChannelController(i, self._channel_io))
@@ -231,7 +231,7 @@ class MultiChannelController(Controller):
     @scan(0.1)
     async def fetch_voltages(self):
         voltages = json.loads(
-            (await self._connection.send_query("V?\r\n")).strip()
+            await self.connection.query("V?")
         )
         self._channel_io.update_cache(dict(enumerate(map(float, voltages))))
 ```
@@ -256,13 +256,12 @@ class SubscriptionController(Controller):
         super().__init__()
         self._client = subscription_client
 
-    async def connect(self):
+    async def setup(self):
         # Register an async callback that forwards updates into the attribute.
         async def on_temperature_change(value: float) -> None:
             await self.temperature.update(value)
 
         await self._client.subscribe("temperature", on_temperature_change)
-        await super().connect()
 ```
 
 If the library only supports synchronous callbacks, schedule the coroutine onto the

@@ -1,4 +1,3 @@
-import asyncio
 import enum
 
 import numpy as np
@@ -6,7 +5,7 @@ import numpy.typing as npt
 import pytest
 
 from fastcs.attributes import AttrR, AttrRW
-from fastcs.controllers import Controller, ControllerVector
+from fastcs.controllers import Controller, ControllerSpec, ControllerVector
 from fastcs.datatypes import Array1D, Table
 from fastcs.methods import Command, Scan, command, scan
 
@@ -25,9 +24,10 @@ def test_controller_nesting():
 
     controller.a = sub_controller
     sub_controller.b = sub_sub_controller
+    controller.set_path(["root"])
 
-    assert sub_controller.path == ["a"]
-    assert sub_sub_controller.path == ["a", "b"]
+    assert sub_controller.path == ["root", "a"]
+    assert sub_sub_controller.path == ["root", "a", "b"]
     assert controller.sub_controllers == {"a": sub_controller}
     assert sub_controller.sub_controllers == {"b": sub_sub_controller}
 
@@ -36,6 +36,25 @@ def test_controller_nesting():
 
     with pytest.raises(ValueError, match=r"already registered"):
         controller.c = sub_controller
+
+
+class LeafController(Controller):
+    x = AttrR(int)
+
+
+class TreeController(Controller):
+    def __init__(self) -> None:
+        super().__init__()
+        self.child = Controller()
+        self.child.leaf = LeafController()
+
+
+def test_spec_sets_path_of_sub_controllers_added_in_init():
+    controller = ControllerSpec("root", TreeController).construct()
+
+    leaf = controller.sub_controllers["child"].sub_controllers["leaf"]
+    assert leaf.path == ["root", "child", "leaf"]
+    assert leaf.attributes["x"].full_name == "root.child.leaf.x"
 
 
 class SomeSubController(Controller):
@@ -68,6 +87,7 @@ def test_attribute_parsing():
     controller = SomeController(sub_controller)
 
     assert set(controller.attributes.keys()) == {
+        "connected",
         "_attributes_attr",
         "attr_on_object",
         "_attributes_attr_equal",
@@ -83,6 +103,7 @@ def test_attribute_parsing():
     )
 
     assert sub_controller.attributes == {
+        "connected": sub_controller.connected,
         "sub_attribute": sub_controller.sub_attribute,
     }
 
@@ -177,11 +198,11 @@ def test_attribute_hint_validation():
     with pytest.raises(RuntimeError, match="does not match defined access mode"):
         controller.add_attribute("read_write_int", AttrR(int))
 
-    with pytest.raises(RuntimeError, match="failed to introspect hinted attribute"):
+    with pytest.raises(RuntimeError, match="failed to introspect hinted AttrRW"):
         controller.read_write_int = 5  # type: ignore
         controller._validate_type_hints()
 
-    with pytest.raises(RuntimeError, match="failed to introspect hinted attribute"):
+    with pytest.raises(RuntimeError, match="failed to introspect hinted AttrRW"):
         controller._validate_type_hints()
 
     controller.add_attribute("read_write_int", AttrRW(int))
@@ -231,7 +252,7 @@ async def test_sub_controller_hint_validation():
 
     controller = HintedController()
 
-    with pytest.raises(RuntimeError, match="failed to introspect hinted controller"):
+    with pytest.raises(RuntimeError, match="introspect hinted SomeSubController"):
         controller._validate_type_hints()
 
     with pytest.raises(RuntimeError, match="does not match defined type"):
@@ -248,10 +269,10 @@ async def test_method_hint_validation():
 
     controller = HintedController()
 
-    with pytest.raises(RuntimeError, match="failed to introspect hinted method"):
+    with pytest.raises(RuntimeError, match="failed to introspect hinted Scan"):
         controller._validate_type_hints()
 
-    with pytest.raises(RuntimeError, match="Cannot add command method"):
+    with pytest.raises(RuntimeError, match="does not match defined type"):
         controller.add_command("method", Command(noop))
 
     controller.add_scan("method", Scan(fn=noop, period=0.1))
@@ -277,36 +298,19 @@ def test_controller_api():
             pass
 
     controller = MyTestController()
-    api = controller._build_api([])
+    api = controller.build_api([])
 
     assert api.description == controller.description
-    assert list(api.attributes) == ["attr1", "attr2"]
+    assert list(api.attributes) == ["attr1", "connected", "attr2"]
     assert list(api.command_methods) == ["do_nothing"]
     assert list(api.scan_methods) == ["scan_nothing"]
 
 
-@pytest.mark.asyncio
-async def test_scan_exception_sets_disconnected_and_reconnect_resumes():
-    class MyTestController(Controller):
-        @scan(0.01)
-        async def failing_scan(self):
-            raise RuntimeError("scan error")
+def test_connected_attribute_added_and_name_reserved():
+    controller = Controller()
+    assert controller.connected.get() is True
 
-    controller = MyTestController()
-    controller.post_initialise()
-    _, scan_coros, _ = controller.create_api_and_tasks()
-
-    controller._connected = True
-    task = asyncio.create_task(scan_coros[0]())
-
-    # Wait long enough for the scan to run and raise, setting _connected = False
-    await asyncio.sleep(0.1)
-    assert not controller._connected
-
-    # Trigger reconnect - _connected resumes scan tasks
-    await controller.reconnect()
-    assert controller._connected
-
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    with pytest.raises(ValueError, match="Cannot add attribute"):
+        controller.add_attribute("connected", AttrR(bool))
+    with pytest.raises(ValueError, match="has existing attribute connected"):
+        controller.connected = False  # pyright: ignore[reportAttributeAccessIssue]
