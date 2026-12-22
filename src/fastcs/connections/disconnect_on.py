@@ -89,7 +89,9 @@ def disconnect_on(*errors: Any) -> Any:
                         self.state.mark_down()
                 raise
             except link_errors:
-                self.state.mark_down()
+                # Unless already down, so one outage only counts once
+                if self.state.up or _reconnecting.get() is self:
+                    self.state.mark_down()
                 raise
 
             self.state.reset_timeouts()

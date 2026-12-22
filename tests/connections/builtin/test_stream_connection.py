@@ -143,6 +143,7 @@ async def test_call_queued_behind_a_timeout_that_marks_down_is_not_sent(
         await silent
     with pytest.raises(DisconnectedError):
         await queued
+    assert connection.state.downs == 1
 
 
 @pytest.mark.asyncio
