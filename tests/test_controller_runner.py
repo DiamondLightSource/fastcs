@@ -361,7 +361,7 @@ async def test_discovered_connection_is_opened_and_set_on_its_parent():
 
     assert type(detector.meta) is MetaConnection
     assert controller.META.connection is detector.meta
-    assert runner._names[id(detector.meta)] == "detector.meta"
+    assert runner._names[id(detector.meta)] == "A.detector.meta"
     assert len(runner._connections) == 2
 
 
@@ -463,7 +463,9 @@ class LateController(Controller):
 @pytest.mark.asyncio
 async def test_depending_on_a_connection_only_discovered_raises_before_opening():
     needs = NeedsLateConnection()
-    message = "needs depends on LateConnection, but parent.late can only be discovered"
+    message = (
+        "A.needs depends on LateConnection, but A.parent.late can only be discovered"
+    )
     with pytest.raises(ValueError, match=message):
         await ControllerRunner.build(
             [ControllerSpec("A", LateController, LateDiscoveringConnection(), needs)]
@@ -491,7 +493,7 @@ class NestingController(Controller):
 
 @pytest.mark.asyncio
 async def test_discovered_connection_depending_on_one_discovered_later_raises():
-    message = "parent.nested depends on parent.nested.late, but"
+    message = "A.parent.nested depends on A.parent.nested.late, but"
     with pytest.raises(ValueError, match=message):
         await ControllerRunner.build(
             [ControllerSpec("A", NestingController, NestingConnection())]

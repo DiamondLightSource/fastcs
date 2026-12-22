@@ -482,14 +482,14 @@ async def _introspect(connection: Connection[T]) -> Introspection[T]:
 
 
 def _connection_names(spec: ControllerSpec) -> dict[int, str]:
-    """Name each connection in a spec after the controller argument it's passed as,
-    or after its class if it's passed into ``*args``"""
-    names = {id(c): type(c).__name__ for c in spec.connections}
+    """Name each connection in a spec ``<id>.<argument>``, after the spec's id and the
+    controller argument it's passed as, or its class if it's passed into ``*args``"""
+    names = {id(c): f"{spec.id}.{type(c).__name__}" for c in spec.connections}
     positional = inspect.signature(spec.controller_class).bind_partial(*spec.args)
     arguments = {**positional.arguments, **spec.kwargs}
     for name, value in arguments.items():
         if isinstance(value, Connection):
-            names[id(value)] = name
+            names[id(value)] = f"{spec.id}.{name}"
 
     return names
 
