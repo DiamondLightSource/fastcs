@@ -6,12 +6,10 @@ from typing import Any
 
 import httpx
 
-from fastcs.connections.connection import (
-    Connection,
-    DisconnectedError,
-    IntrospectionT,
-    disconnect_on,
-)
+from fastcs.connections.connection import Connection
+from fastcs.connections.disconnect_on import disconnect_on
+from fastcs.connections.introspection import IntrospectionT
+from fastcs.connections.state import DisconnectedError
 from fastcs.tracer import Tracer
 
 
@@ -33,7 +31,6 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
 
     """
 
-    # Long enough to ride out a slow server restart
     reconnect_attempts = 60
     reconnect_period = 5.0
     # More than one, as a slow request doesn't mean the server has gone
@@ -89,6 +86,16 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
                 raise
 
             self._client = client
+
+    async def close(self) -> None:
+        """Close the link, if it's open"""
+        async with self._lock:
+            if self._client is None:
+                return
+
+            client = self._client
+            self._client = None
+            await client.aclose()
 
     async def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         """Send a GET request.
@@ -178,16 +185,6 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
         """
         return await self._send(method, path, **kwargs)
 
-    async def close(self) -> None:
-        """Close the link, if it's open"""
-        async with self._lock:
-            if self._client is None:
-                return
-
-            client = self._client
-            self._client = None
-            await client.aclose()
-
     @disconnect_on(ConnectionError, TimeoutError)
     async def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         client = self._client
@@ -199,8 +196,7 @@ class HTTPConnection(Connection[IntrospectionT], Tracer):
                 async with asyncio.timeout(self.timeout):
                     response = await client.request(method, path, **kwargs)
         except ConnectionError:
-            # Close the link so later calls raise DisconnectedError. A timeout leaves
-            # it open, as a slow request doesn't mean the server has gone
+            # Close so later calls raise DisconnectedError; a timeout leaves it open
             if self._client is client:
                 self._client = None
                 await client.aclose()
